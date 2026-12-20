@@ -1,0 +1,5 @@
+---
+title: Beer
+---
+
+Beer recipes.
