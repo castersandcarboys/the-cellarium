@@ -10,5 +10,4 @@ configuration:
     - Templates
     - .obsidian
     - "**/*.base"
-  # baseUrl is left out on purpose: with no value it defaults to
-  # <your-username>.github.io/<repo-name>, which is what you want.
+  baseUrl: thegimpgrind.github.io/the-cellarium
