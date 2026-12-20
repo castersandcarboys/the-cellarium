@@ -7,7 +7,7 @@ style:
 substyle:
   - Pale Ale
 modifiers:
-  - Strawberry
+  - Peach
 og: 1.05
 fg: 0.998
 abv: 6.83
