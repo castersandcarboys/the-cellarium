@@ -1,14 +1,3 @@
-# Pages CMS configuration for The Cellarium.
-# Lives at the repo root, on the SAME branch your site deploys from.
-# Field names match the frontmatter in your Obsidian drink templates.
-
-settings:
-  content:
-    # Leave frontmatter keys that are not listed below (aliases, cssclasses,
-    # anything you add in Obsidian later) exactly as they are.
-    merge: true
-
-content:
   # ---------------------------------------------------------------- BEER
   - name: beer
     label: Beer
@@ -39,193 +28,174 @@ content:
         type: date
       - name: style
         label: Style
-        type: string
-        list: true
+        type: select
+        options:
+          multiple: true
+          values:
+            - Altbier
+            - Amber Ale
+            - Barleywine
+            - Belgian Ale
+            - Bitter
+            - Blonde Ale
+            - Bock
+            - Brown Ale
+            - California Common
+            - Cream Ale
+            - Farmhouse Ale
+            - Historical
+            - IPA
+            - Kellerbier
+            - "Kölsch"
+            - Lager
+            - Lambic
+            - Mild
+            - Pale Ale
+            - Pilsner
+            - Porter
+            - Rye Beer
+            - Saison
+            - Scottish Ale
+            - Smoked Beer
+            - Sour
+            - Specialty
+            - Stout
+            - Strong Ale
+            - Wheat Beer
+            - Wheatwine
+            - Wild Ale
       - name: substyle
         label: Substyle
-        type: string
-        list: true
-      - name: modifiers
-        label: Modifiers (fruit, spices, oak...)
-        type: string
-        list: true
-      - name: og
-        label: Original gravity (OG)
-        type: number
-      - name: fg
-        label: Final gravity (FG)
-        type: number
-      - name: abv
-        label: ABV (%)
-        type: number
-      - name: body
-        label: Recipe and process
-        type: rich-text
-
-  # --------------------------------------------------------------- CIDER
-  - name: cider
-    label: Cider
-    type: collection
-    path: content/Cider
-    exclude: [index.md]
-    filename: '{primary}.md'
-    view:
-      primary: title
-      fields: [title, style, brew_date, abv]
-      default:
-        sort: brew_date
-        order: desc
-    fields:
-      - name: title
-        label: Recipe name
-        type: string
-        required: true
-      - name: type
-        type: string
-        default: cider
-        hidden: true
-      - name: brew_date
-        label: Brew date
-        type: date
-      - name: bottle_date
-        label: Bottle date
-        type: date
-      - name: style
-        label: Style
-        type: string
-        list: true
-      - name: substyle
-        label: Substyle
-        type: string
-        list: true
-      - name: sweetness
-        label: Sweetness
-        type: string
-      - name: carbonation
-        label: Carbonation
-        type: string
-      - name: modifiers
-        label: Modifiers (fruit, spices, oak...)
-        type: string
-        list: true
-      - name: og
-        label: Original gravity (OG)
-        type: number
-      - name: fg
-        label: Final gravity (FG)
-        type: number
-      - name: abv
-        label: ABV (%)
-        type: number
-      - name: body
-        label: Recipe and process
-        type: rich-text
-
-  # ---------------------------------------------------------------- MEAD
-  - name: mead
-    label: Mead
-    type: collection
-    path: content/Mead
-    exclude: [index.md]
-    filename: '{primary}.md'
-    view:
-      primary: title
-      fields: [title, style, honey, brew_date, abv]
-      default:
-        sort: brew_date
-        order: desc
-    fields:
-      - name: title
-        label: Recipe name
-        type: string
-        required: true
-      - name: type
-        type: string
-        default: mead
-        hidden: true
-      - name: brew_date
-        label: Brew date
-        type: date
-      - name: bottle_date
-        label: Bottle date
-        type: date
-      - name: style
-        label: Style
-        type: string
-        list: true
-      - name: substyle
-        label: Substyle
-        type: string
-        list: true
-      - name: honey
-        label: Honey
-        type: string
-      - name: sweetness
-        label: Sweetness
-        type: string
-      - name: strength
-        label: Strength
-        type: string
-      - name: modifiers
-        label: Modifiers (fruit, spices, oak...)
-        type: string
-        list: true
-      - name: og
-        label: Original gravity (OG)
-        type: number
-      - name: fg
-        label: Final gravity (FG)
-        type: number
-      - name: abv
-        label: ABV (%)
-        type: number
-      - name: body
-        label: Recipe and process
-        type: rich-text
-
-  # ---------------------------------------------------------------- WINE
-  - name: wine
-    label: Wine
-    type: collection
-    path: content/Wine
-    exclude: [index.md]
-    filename: '{primary}.md'
-    view:
-      primary: title
-      fields: [title, grape, vintage, brew_date, abv]
-      default:
-        sort: brew_date
-        order: desc
-    fields:
-      - name: title
-        label: Recipe name
-        type: string
-        required: true
-      - name: type
-        type: string
-        default: wine
-        hidden: true
-      - name: brew_date
-        label: Brew date
-        type: date
-      - name: bottle_date
-        label: Bottle date
-        type: date
-      - name: style
-        label: Style
-        type: string
-        list: true
-      - name: substyle
-        label: Substyle
-        type: string
-        list: true
-      - name: grape
-        label: Grape(s)
-        type: string
-        list: true
-      - name: vintage
-        label: Vintage (year)
-        type: number
+        type: select
+        options:
+          multiple: true
+          values:
+            - Adambier
+            - Amber
+            - American
+            - American Light
+            - Australian
+            - Baltic
+            - Barrel-Aged Beer
+            - Belgian
+            - Berliner Weisse
+            - Best
+            - "Bière de Garde"
+            - "Bière de Mars"
+            - Black
+            - Brett
+            - British
+            - British Golden Ale
+            - Brown
+            - Brut
+            - Chocolate Beer
+            - Coffee Beer
+            - Cold
+            - Czech
+            - Czech Amber
+            - Czech Dark
+            - Czech Pale
+            - Dark
+            - Doppelbock
+            - "Double / Imperial"
+            - Dry
+            - Dubbel
+            - Dunkelweizen
+            - Eisbock
+            - English
+            - Experimental Beer
+            - Export
+            - "Extra Special / Strong"
+            - Festbier
+            - Flanders Red
+            - Foreign Extra
+            - Fresh Hop
+            - Fruit
+            - Fruit Beer
+            - Fruited
+            - German
+            - German Leichtbier
+            - Gluten-Free Beer
+            - Golden Strong
+            - Gose
+            - Grodziskie
+            - Gueuze
+            - Hazy
+            - Hazy Double
+            - Heavy
+            - Hefeweizen
+            - "Helles / Maibock"
+            - Helles Exportbier
+            - Honey Beer
+            - Imperial
+            - Imperial Red
+            - India Pale Lager
+            - International
+            - International Amber
+            - International Dark
+            - International Pale
+            - Irish Extra
+            - Irish Red
+            - Italian
+            - Kentucky Common
+            - Kottbusser
+            - Kristallweizen
+            - Kuit
+            - Leichtes Weizen
+            - Lichtenhainer
+            - Light
+            - London
+            - Malt Liquor
+            - Mexican Amber
+            - Mexican Dark
+            - Mexican Pale
+            - Milk
+            - Milkshake
+            - Mixed Culture
+            - Mixed Fermentation
+            - Munich Dunkel
+            - Munich Helles
+            - "Märzen"
+            - "New England / Hazy"
+            - New Zealand
+            - Oatmeal
+            - Old Ale
+            - Ordinary
+            - Other
+            - Oud Bruin
+            - Pale
+            - Pastry
+            - Pastry Beer
+            - Pre-Prohibition
+            - Pumpkin Beer
+            - "Quadrupel / Dark Strong"
+            - Rauchbier
+            - Red
+            - Rice
+            - Robust
+            - Roggenbier
+            - Rye
+            - Sahti
+            - Schwarzbier
+            - Session
+            - Single
+            - Smoked Porter
+            - Specialty
+            - Spiced Beer
+            - Spontaneous
+            - Table Beer
+            - Traditional
+            - Traditional Dark
+            - Tripel
+            - Triple
+            - Tropical
+            - Vienna
+            - Wee Heavy
+            - Weizenbock
+            - West Coast
+            - White
+            - Witbier
+            - Wood-Aged Beer
       - name: modifiers
         label: Modifiers (fruit, spices, oak...)
         type: string
