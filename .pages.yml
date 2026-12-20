@@ -14,6 +14,7 @@ content:
     label: Beer
     type: collection
     path: content/Beer
+    exclude: [index.md]
     filename: '{primary}.md'
     view:
       primary: title
@@ -66,6 +67,7 @@ content:
     label: Cider
     type: collection
     path: content/Cider
+    exclude: [index.md]
     filename: '{primary}.md'
     view:
       primary: title
@@ -124,6 +126,7 @@ content:
     label: Mead
     type: collection
     path: content/Mead
+    exclude: [index.md]
     filename: '{primary}.md'
     view:
       primary: title
@@ -185,6 +188,7 @@ content:
     label: Wine
     type: collection
     path: content/Wine
+    exclude: [index.md]
     filename: '{primary}.md'
     view:
       primary: title
