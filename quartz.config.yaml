@@ -1,13 +1,31 @@
 extends: default
 configuration:
   pageTitle: The Cellarium
-  # A list here REPLACES Quartz's default list, so the defaults
-  # (private, templates, .obsidian) are repeated, plus your capital-T
-  # Templates folder and the Obsidian Bases files.
+  baseUrl: thegimpgrind.github.io/the-cellarium
   ignorePatterns:
     - private
     - templates
     - Templates
     - .obsidian
     - "**/*.base"
-  baseUrl: castersandcarboys.github.io/the-cellarium
+plugins:
+  # Show the recipe's frontmatter (ABV, OG, FG, style...) in a panel above the body
+  - source: "@quartz-community/note-properties"
+    enabled: true
+    options:
+      includeAll: false
+      includedProperties:
+        - style
+        - substyle
+        - brew_date
+        - bottle_date
+        - og
+        - fg
+        - abv
+        - honey
+        - sweetness
+        - strength
+        - grape
+        - vintage
+        - carbonation
+        - modifiers
