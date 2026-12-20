@@ -404,3 +404,96 @@ content:
       - name: body
         label: Recipe and process
         type: rich-text
+ # ---------------------------------------------------------------- MEAD       
+
+  - name: wine
+    label: Wine
+    type: collection
+    path: content/Wine
+    exclude: [index.md]
+    filename: '{primary}.md'
+    view:
+      primary: title
+      fields: [title, grape, vintage, brew_date, abv]
+      default:
+        sort: brew_date
+        order: desc
+    fields:
+      - name: title
+        label: Recipe name
+        type: string
+        required: true
+      - name: type
+        type: string
+        default: wine
+        hidden: true
+      - name: brew_date
+        label: Brew date
+        type: date
+      - name: bottle_date
+        label: Bottle date
+        type: date
+      - name: style
+        label: Style
+        type: select
+        options:
+          multiple: true
+          values:
+            - Country Wine
+            - "Dessert / Fortified"
+            - Fruit Wine
+            - Orange
+            - Red
+            - "Rosé"
+            - Sparkling
+            - White
+      - name: substyle
+        label: Substyle
+        type: select
+        options:
+          multiple: true
+          values:
+            - "Apple / Pear"
+            - Berry
+            - Blend
+            - Brut
+            - Carbonated
+            - Citrus
+            - Dry
+            - Flower
+            - Ice Wine
+            - Late Harvest
+            - Oaked
+            - Off-Dry
+            - Port-Style
+            - "Pét-Nat"
+            - Sherry-Style
+            - Stone Fruit
+            - Sweet
+            - Tropical
+            - Unoaked
+            - Varietal
+            - Vegetable
+      - name: grape
+        label: Grape(s)
+        type: string
+        list: true
+      - name: vintage
+        label: Vintage (year)
+        type: number
+      - name: modifiers
+        label: Modifiers (fruit, spices, oak...)
+        type: string
+        list: true
+      - name: og
+        label: Original gravity (OG)
+        type: number
+      - name: fg
+        label: Final gravity (FG)
+        type: number
+      - name: abv
+        label: ABV (%)
+        type: number
+      - name: body
+        label: Recipe and process
+        type: rich-text
