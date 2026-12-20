@@ -10,4 +10,4 @@ configuration:
     - Templates
     - .obsidian
     - "**/*.base"
-  baseUrl: thegimpgrind.github.io/the-cellarium
+  baseUrl: castersandcarboys.github.io/the-cellarium
