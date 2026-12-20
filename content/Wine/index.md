@@ -1,0 +1,5 @@
+---
+title: Wine
+---
+
+Wine recipes.
