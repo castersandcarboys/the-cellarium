@@ -1,0 +1,28 @@
+.callout[data-callout="infobox"] {
+  width: fit-content;
+  min-width: 340px;
+  max-width: 100%;
+  margin: 1em auto;
+  padding: 0 8px 8px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+}
+.callout[data-callout="infobox"] .callout-title {
+  justify-content: center;
+}
+.callout[data-callout="infobox"] .callout-icon {
+  display: none;
+}
+.callout[data-callout="infobox"] .callout-content table {
+  margin: 0 auto;
+}
+.callout[data-callout="infobox"] {
+  mix-blend-mode: normal;
+}
+.callout[data-callout="infobox"] table th,
+.callout[data-callout="infobox"] table td {
+  border: 1px solid var(--background-modifier-border) !important;
+}
+.callout[data-callout="infobox"] .callout-content table {
+  width: 100% !important;
+}

@@ -1,0 +1,19 @@
+views:
+  - type: table
+    name: View
+    filters:
+      and:
+        - file.inFolder("Cider")
+        - '!file.name.contains(".base")'
+    order:
+      - file.name
+      - category
+      - abv
+      - style
+      - substyle
+      - sweetness
+      - carbonation
+      - modifiers
+    sort:
+      - property: file.name
+        direction: ASC

@@ -1,0 +1,24 @@
+/* Invisible callout that centers its contents */
+.callout[data-callout="center"] {
+  background-color: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+}
+
+.callout[data-callout="center"] > .callout-title {
+  display: none !important;
+}
+
+.callout[data-callout="center"] > .callout-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 !important;
+}
+
+.callout[data-callout="center"] table {
+  margin-left: auto !important;
+  margin-right: auto !important;
+}

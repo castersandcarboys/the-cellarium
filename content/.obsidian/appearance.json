@@ -1,0 +1,9 @@
+{
+  "showRibbon": true,
+  "enabledCssSnippets": [
+    "brewformatting",
+    "gravitycalccenter",
+    "brewstatsformatting"
+  ],
+  "nativeMenus": false
+}

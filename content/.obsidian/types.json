@@ -1,0 +1,14 @@
+{
+  "types": {
+    "aliases": "aliases",
+    "cssclasses": "multitext",
+    "tags": "tags",
+    "brew_date": "date",
+    "bottle_date": "date",
+    "og": "number",
+    "fg": "number",
+    "style": "multitext",
+    "substyle": "multitext",
+    "grape": "multitext"
+  }
+}
