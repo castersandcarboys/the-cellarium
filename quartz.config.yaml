@@ -1,0 +1,14 @@
+extends: default
+configuration:
+  pageTitle: The Cellarium
+  # A list here REPLACES Quartz's default list, so the defaults
+  # (private, templates, .obsidian) are repeated, plus your capital-T
+  # Templates folder and the Obsidian Bases files.
+  ignorePatterns:
+    - private
+    - templates
+    - Templates
+    - .obsidian
+    - "**/*.base"
+  # baseUrl is left out on purpose: with no value it defaults to
+  # <your-username>.github.io/<repo-name>, which is what you want.

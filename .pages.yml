@@ -1,0 +1,240 @@
+# Pages CMS configuration for The Cellarium.
+# Lives at the repo root, on the SAME branch your site deploys from.
+# Field names match the frontmatter in your Obsidian drink templates.
+
+settings:
+  content:
+    # Leave frontmatter keys that are not listed below (aliases, cssclasses,
+    # anything you add in Obsidian later) exactly as they are.
+    merge: true
+
+content:
+  # ---------------------------------------------------------------- BEER
+  - name: beer
+    label: Beer
+    type: collection
+    path: content/Beer
+    filename: '{primary}.md'
+    view:
+      primary: title
+      fields: [title, style, brew_date, abv]
+      default:
+        sort: brew_date
+        order: desc
+    fields:
+      - name: title
+        label: Recipe name
+        type: string
+        required: true
+      - name: type
+        type: string
+        default: beer
+        hidden: true
+      - name: brew_date
+        label: Brew date
+        type: date
+      - name: bottle_date
+        label: Bottle date
+        type: date
+      - name: style
+        label: Style
+        type: string
+        list: true
+      - name: substyle
+        label: Substyle
+        type: string
+        list: true
+      - name: modifiers
+        label: Modifiers (fruit, spices, oak...)
+        type: string
+        list: true
+      - name: og
+        label: Original gravity (OG)
+        type: number
+      - name: fg
+        label: Final gravity (FG)
+        type: number
+      - name: abv
+        label: ABV (%)
+        type: number
+      - name: body
+        label: Recipe and process
+        type: rich-text
+
+  # --------------------------------------------------------------- CIDER
+  - name: cider
+    label: Cider
+    type: collection
+    path: content/Cider
+    filename: '{primary}.md'
+    view:
+      primary: title
+      fields: [title, style, brew_date, abv]
+      default:
+        sort: brew_date
+        order: desc
+    fields:
+      - name: title
+        label: Recipe name
+        type: string
+        required: true
+      - name: type
+        type: string
+        default: cider
+        hidden: true
+      - name: brew_date
+        label: Brew date
+        type: date
+      - name: bottle_date
+        label: Bottle date
+        type: date
+      - name: style
+        label: Style
+        type: string
+        list: true
+      - name: substyle
+        label: Substyle
+        type: string
+        list: true
+      - name: sweetness
+        label: Sweetness
+        type: string
+      - name: carbonation
+        label: Carbonation
+        type: string
+      - name: modifiers
+        label: Modifiers (fruit, spices, oak...)
+        type: string
+        list: true
+      - name: og
+        label: Original gravity (OG)
+        type: number
+      - name: fg
+        label: Final gravity (FG)
+        type: number
+      - name: abv
+        label: ABV (%)
+        type: number
+      - name: body
+        label: Recipe and process
+        type: rich-text
+
+  # ---------------------------------------------------------------- MEAD
+  - name: mead
+    label: Mead
+    type: collection
+    path: content/Mead
+    filename: '{primary}.md'
+    view:
+      primary: title
+      fields: [title, style, honey, brew_date, abv]
+      default:
+        sort: brew_date
+        order: desc
+    fields:
+      - name: title
+        label: Recipe name
+        type: string
+        required: true
+      - name: type
+        type: string
+        default: mead
+        hidden: true
+      - name: brew_date
+        label: Brew date
+        type: date
+      - name: bottle_date
+        label: Bottle date
+        type: date
+      - name: style
+        label: Style
+        type: string
+        list: true
+      - name: substyle
+        label: Substyle
+        type: string
+        list: true
+      - name: honey
+        label: Honey
+        type: string
+      - name: sweetness
+        label: Sweetness
+        type: string
+      - name: strength
+        label: Strength
+        type: string
+      - name: modifiers
+        label: Modifiers (fruit, spices, oak...)
+        type: string
+        list: true
+      - name: og
+        label: Original gravity (OG)
+        type: number
+      - name: fg
+        label: Final gravity (FG)
+        type: number
+      - name: abv
+        label: ABV (%)
+        type: number
+      - name: body
+        label: Recipe and process
+        type: rich-text
+
+  # ---------------------------------------------------------------- WINE
+  - name: wine
+    label: Wine
+    type: collection
+    path: content/Wine
+    filename: '{primary}.md'
+    view:
+      primary: title
+      fields: [title, grape, vintage, brew_date, abv]
+      default:
+        sort: brew_date
+        order: desc
+    fields:
+      - name: title
+        label: Recipe name
+        type: string
+        required: true
+      - name: type
+        type: string
+        default: wine
+        hidden: true
+      - name: brew_date
+        label: Brew date
+        type: date
+      - name: bottle_date
+        label: Bottle date
+        type: date
+      - name: style
+        label: Style
+        type: string
+        list: true
+      - name: substyle
+        label: Substyle
+        type: string
+        list: true
+      - name: grape
+        label: Grape(s)
+        type: string
+        list: true
+      - name: vintage
+        label: Vintage (year)
+        type: number
+      - name: modifiers
+        label: Modifiers (fruit, spices, oak...)
+        type: string
+        list: true
+      - name: og
+        label: Original gravity (OG)
+        type: number
+      - name: fg
+        label: Final gravity (FG)
+        type: number
+      - name: abv
+        label: ABV (%)
+        type: number
+      - name: body
+        label: Recipe and process
+        type: rich-text

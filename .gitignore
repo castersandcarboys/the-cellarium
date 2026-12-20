@@ -1,0 +1,8 @@
+# Obsidian: keep your own plugin files and window layout out of the repo
+content/.obsidian/plugins/
+content/.obsidian/workspace.json
+content/.obsidian/workspace-mobile.json
+
+# OS junk
+.DS_Store
+Thumbs.db
