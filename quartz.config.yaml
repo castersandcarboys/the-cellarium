@@ -1,7 +1,7 @@
 extends: default
 configuration:
   pageTitle: The Cellarium
-  baseUrl: thegimpgrind.github.io/the-cellarium
+  baseUrl: castersandcarboys.github.io/the-cellarium
   ignorePatterns:
     - private
     - templates
