@@ -404,7 +404,7 @@ content:
       - name: body
         label: Recipe and process
         type: rich-text
- # ---------------------------------------------------------------- MEAD       
+ # ---------------------------------------------------------------- WINE       
 
   - name: wine
     label: Wine
