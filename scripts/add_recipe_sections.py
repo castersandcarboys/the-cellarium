@@ -4,6 +4,7 @@ tag recipes by style and substyle, and build the "Browse by style" page.
 Runs in the deploy workflow just before Quartz builds. It edits only the build
 machine's copy of the recipes, so nothing is committed back to the repo.
 """
+import html
 import re
 import sys
 from pathlib import Path
@@ -100,23 +101,96 @@ def convert(text, folder):
     return "\n\n".join(part for part in parts if part) + "\n"
 
 
-def browse_page(found):
-    """Build the "Browse by style" page from {folder: {(name, tag): count}}."""
-    parts = ["---\ntitle: Browse by style\n---"]
-    for folder in FOLDERS:
-        if found.get(folder):
-            links = [
-                f"- [{name}](tags/{tag}) ({count})"
-                for (name, tag), count in sorted(found[folder].items())
-            ]
-            parts.append(f"## {folder}\n\n" + "\n".join(links))
-    if len(parts) == 1:
-        parts.append("No recipes have a style yet.")
+def as_list(value):
+    values = value if isinstance(value, list) else [value]
+    return [" ".join(str(v).split()) for v in values if v not in (None, "")]
+
+
+def form_options(config_path):
+    """Read every style and substyle choice from the Pages CMS form config."""
+    options = {"style": set(), "substyle": set()}
+    config = yaml.safe_load(Path(config_path).read_text(encoding="utf-8-sig"))
+    for collection in config.get("content", []):
+        for field in collection.get("fields", []):
+            if field.get("name") in options:
+                values = (field.get("options") or {}).get("values") or []
+                options[field["name"]].update(
+                    str(v.get("value") if isinstance(v, dict) else v) for v in values
+                )
+    return {key: sorted(values, key=str.casefold) for key, values in options.items()}
+
+
+def browse_page(recipes, options):
+    """Build the filter page. The checkboxes work with CSS alone, no JavaScript."""
+    groups = [
+        ("drink", "Drink", FOLDERS),
+        ("style", "Style", options["style"]),
+        ("substyle", "Substyle", options["substyle"]),
+    ]
+    # Also offer values that recipes use but the form no longer lists.
+    groups = [
+        (key, label, list(dict.fromkeys([*names, *(v for r in recipes for v in r[key])])))
+        for key, label, names in groups
+    ]
+    css = [
+        ".rf-boxes{display:flex;flex-wrap:wrap;gap:1rem;margin:1rem 0}",
+        ".rf-box{flex:1 1 11rem;border:1px solid var(--lightgray);border-radius:8px;padding:.6rem .8rem}",
+        ".rf-title{font-weight:700;margin-bottom:.4rem}",
+        ".rf-list{max-height:14rem;overflow-y:auto}",
+        ".rf-list label{display:flex;gap:.5rem;align-items:baseline;cursor:pointer;padding:.1rem 0}",
+        # Quartz hides plain checkboxes in this spot, so draw the browser's own.
+        ".rf-list input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox;"
+        "flex:none;width:1rem;height:1rem;margin:0;opacity:1;position:static;"
+        "pointer-events:auto;accent-color:var(--secondary);transform:translateY(.15rem)}",
+        ".rf-list input[type=checkbox]::after{content:none}",
+        ".rf{counter-reset:rf-count}",
+        ".rf-hit{counter-increment:rf-count;border-bottom:1px solid var(--lightgray)}",
+        '.rf-total::after{content:"Results: " counter(rf-count);font-weight:700}',
+    ]
+    boxes = []
+    ids = {}
+    for key, label, names in groups:
+        rows = []
+        for number, name in enumerate(names):
+            ident = f"rf-{key}-{number}"
+            ids[key, name] = ident
+            count = sum(name in recipe[key] for recipe in recipes)
+            rows.append(
+                f'<label><input type="checkbox" id="{ident}">'
+                f"<span>{html.escape(name)} ({count})</span></label>"
+            )
+            # Within a box, any ticked option is enough.
+            css.append(f".rf:has(#{ident}:checked) .rf-{key}.{ident}{{display:contents}}")
+        # Once a box has a tick, hide whatever does not match it.
+        css.insert(0, f".rf:has(input[id^=rf-{key}-]:checked) .rf-{key}{{display:none}}")
+        boxes.append(
+            f'<div class="rf-box"><div class="rf-title">{label}</div>'
+            f'<div class="rf-list">{"".join(rows)}</div></div>'
+        )
+
+    parts = [
+        "---\ntitle: Browse by style\n---",
+        '<div class="rf">',
+        "<style>" + "".join(css) + "</style>",
+        '<div class="rf-boxes">' + "".join(boxes) + "</div>",
+    ]
+    for recipe in recipes:
+        # One wrapper per box, so a recipe must pass all three.
+        for key, _, _ in groups:
+            classes = " ".join(ids[key, value] for value in recipe[key])
+            parts.append(f'<div class="rf-{key} {classes}">')
+        details = ", ".join([*recipe["drink"], *recipe["style"], *recipe["substyle"]])
+        title = re.sub(r"([\\\[\]*_`<>])", r"\\\1", recipe["title"])
+        details = re.sub(r"([\\\[\]*_`<>])", r"\\\1", details)
+        parts.append(f'<div class="rf-hit">\n\n[{title}](<{recipe["path"]}>) · {details}\n\n</div>')
+        parts.append("</div></div></div>")
+    parts.append('<p class="rf-total"></p>')
+    parts.append("</div>")
     return "\n\n".join(parts) + "\n"
 
 
 def main(content_dir):
-    found = {}
+    recipes = []
     for folder in FOLDERS:
         for path in sorted(Path(content_dir, folder).rglob("*.md")):
             if path.name == "index.md":
@@ -126,17 +200,25 @@ def main(content_dir):
                 new_text = convert(text, folder)
                 match = re.match(r"\A---[ \t]*\n(.*?)\n---", text, re.DOTALL)
                 data = (yaml.safe_load(match.group(1)) if match else None) or {}
-                for pair in style_tags(data, folder):
-                    counts = found.setdefault(folder, {})
-                    counts[pair] = counts.get(pair, 0) + 1
             except yaml.YAMLError as error:
                 # Leave one bad file as it is rather than stopping the whole site.
                 print(f"::warning file={path}::Could not read frontmatter: {error}".replace("\n", " "))
                 continue
+            recipes.append(
+                {
+                    "title": str(data.get("title") or path.stem),
+                    "path": path.relative_to(content_dir).as_posix(),
+                    "drink": [folder],
+                    "style": as_list(data.get("style")),
+                    "substyle": as_list(data.get("substyle")),
+                }
+            )
             if new_text:
                 path.write_text(new_text, encoding="utf-8")
                 print(f"Added recipe sections to {path}")
-    Path(content_dir, "browse-by-style.md").write_text(browse_page(found), encoding="utf-8")
+    recipes.sort(key=lambda recipe: recipe["title"].casefold())
+    options = form_options(Path(__file__).resolve().parent.parent / ".pages.yml")
+    Path(content_dir, "browse-by-style.md").write_text(browse_page(recipes, options), encoding="utf-8")
 
 
 if __name__ == "__main__":

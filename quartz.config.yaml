@@ -37,3 +37,8 @@ plugins:
   # Clickable style tags under each recipe title
   - source: "@quartz-community/tag-list"
     enabled: true
+  # Keep filter ticks from being remembered between visits
+  - source: "@quartz-community/obsidian-flavored-markdown"
+    enabled: true
+    options:
+      enableCheckbox: false
