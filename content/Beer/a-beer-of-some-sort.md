@@ -8,6 +8,8 @@ style:
 substyle:
   - Imperial
 modifiers: []
+og: 1.05
+fg: 0.996
 ingredients:
   - ingredient: Some Malt
     quantity: 1
