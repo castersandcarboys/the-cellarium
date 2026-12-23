@@ -3,6 +3,11 @@ title: A beer of some sort
 type: beer
 brew_date: 2026-12-23
 bottle_date: 2026-12-23
+style:
+  - Stout
+substyle:
+  - Imperial
+modifiers: []
 ingredients:
   - ingredient: Some Malt
     quantity: 1
@@ -13,7 +18,5 @@ ingredients:
 process:
   - step: Step 1
   - step: Step 2
-style: []
-substyle: []
 ---
 Some notes
