@@ -106,6 +106,20 @@ def as_list(value):
     return [" ".join(str(v).split()) for v in values if v not in (None, "")]
 
 
+ABV_RANGES = ["0-5%", "6-10%", "Over 10%"]
+
+
+def abv_range(value):
+    """Sort an ABV into its filter range. 5.9 counts as 0-5, and 10.0 as 6-10."""
+    try:
+        abv = float(str(value).strip().rstrip("%"))
+    except ValueError:
+        return []
+    if abv < 6:
+        return [ABV_RANGES[0]]
+    return [ABV_RANGES[1] if abv <= 10 else ABV_RANGES[2]]
+
+
 def form_options(config_path):
     """Read every style and substyle choice from the Pages CMS form config."""
     options = {"style": set(), "substyle": set()}
@@ -126,6 +140,7 @@ def browse_page(recipes, options):
         ("drink", "Drink", FOLDERS),
         ("style", "Style", options["style"]),
         ("substyle", "Substyle", options["substyle"]),
+        ("abv", "ABV", ABV_RANGES),
     ]
     # Also offer values that recipes use but the form no longer lists.
     groups = [
@@ -134,7 +149,7 @@ def browse_page(recipes, options):
     ]
     css = [
         ".rf-boxes{display:flex;flex-wrap:wrap;gap:1rem;margin:1rem 0}",
-        ".rf-box{flex:1 1 11rem;border:1px solid var(--lightgray);border-radius:8px;padding:.6rem .8rem}",
+        ".rf-box{flex:1 1 9rem;border:1px solid var(--lightgray);border-radius:8px;padding:.6rem .8rem}",
         ".rf-title{font-weight:700;margin-bottom:.4rem}",
         ".rf-list{max-height:14rem;overflow-y:auto}",
         ".rf-list label{display:flex;gap:.5rem;align-items:baseline;cursor:pointer;padding:.1rem 0}",
@@ -179,11 +194,12 @@ def browse_page(recipes, options):
         for key, _, _ in groups:
             classes = " ".join(ids[key, value] for value in recipe[key])
             parts.append(f'<div class="rf-{key} {classes}">')
-        details = ", ".join([*recipe["drink"], *recipe["style"], *recipe["substyle"]])
+        abv = [f'{str(recipe["strength"]).rstrip("%")}% ABV'] if recipe["abv"] else []
+        details = ", ".join([*recipe["drink"], *recipe["style"], *recipe["substyle"], *abv])
         title = re.sub(r"([\\\[\]*_`<>])", r"\\\1", recipe["title"])
         details = re.sub(r"([\\\[\]*_`<>])", r"\\\1", details)
         parts.append(f'<div class="rf-hit">\n\n[{title}](<{recipe["path"]}>) · {details}\n\n</div>')
-        parts.append("</div></div></div>")
+        parts.append("</div>" * len(groups))
     parts.append('<p class="rf-total"></p>')
     parts.append("</div>")
     return "\n\n".join(parts) + "\n"
@@ -211,6 +227,8 @@ def main(content_dir):
                     "drink": [folder],
                     "style": as_list(data.get("style")),
                     "substyle": as_list(data.get("substyle")),
+                    "abv": abv_range(data.get("abv")),
+                    "strength": data.get("abv"),
                 }
             )
             if new_text:
