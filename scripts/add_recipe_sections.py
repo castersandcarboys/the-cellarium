@@ -148,8 +148,11 @@ def browse_page(recipes, options):
         for key, label, names in groups
     ]
     css = [
-        ".rf-boxes{display:flex;flex-wrap:wrap;gap:1rem;margin:1rem 0}",
-        ".rf-box{flex:1 1 9rem;border:1px solid var(--lightgray);border-radius:8px;padding:.6rem .8rem}",
+        ".rf-boxes{display:flex;flex-wrap:wrap;gap:.75rem;margin:1rem 0}",
+        ".rf-box{flex:1 1 5rem;min-width:0;border:1px solid var(--lightgray);border-radius:8px;padding:.6rem .8rem}",
+        # Drink and ABV have short choices, so they stay narrow and leave room for the others.
+        ".rf-box-drink,.rf-box-abv{flex:0 0 auto}",
+        "@media (max-width:600px){.rf-boxes .rf-box{flex:1 1 100%}}",
         ".rf-title{font-weight:700;margin-bottom:.4rem}",
         ".rf-list{max-height:14rem;overflow-y:auto}",
         ".rf-list label{display:flex;gap:.5rem;align-items:baseline;cursor:pointer;padding:.1rem 0}",
@@ -179,7 +182,7 @@ def browse_page(recipes, options):
         # Once a box has a tick, hide whatever does not match it.
         css.insert(0, f".rf:has(input[id^=rf-{key}-]:checked) .rf-{key}{{display:none}}")
         boxes.append(
-            f'<div class="rf-box"><div class="rf-title">{label}</div>'
+            f'<div class="rf-box rf-box-{key}"><div class="rf-title">{label}</div>'
             f'<div class="rf-list">{"".join(rows)}</div></div>'
         )
 
