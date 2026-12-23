@@ -29,3 +29,11 @@ plugins:
         - vintage
         - carbonation
         - modifiers
+  # Hide "1 min read" under page titles
+  - source: "@quartz-community/content-meta"
+    enabled: true
+    options:
+      showReadingTime: false
+  # Clickable style tags under each recipe title
+  - source: "@quartz-community/tag-list"
+    enabled: true
