@@ -61,12 +61,28 @@ def style_tags(data, folder):
     return pairs
 
 
+def abv_value(data):
+    """A typed ABV wins. Otherwise work it out from OG and FG, or say TBD."""
+    if data.get("abv") not in (None, ""):
+        return data["abv"]
+    try:
+        og, fg = float(data.get("og")), float(data.get("fg"))
+    except (TypeError, ValueError):
+        return "TBD"
+    # Readings outside this range are typos, such as 53 instead of 1.053.
+    if not (0.98 <= fg <= og <= 1.2):
+        return "TBD"
+    return round((og - fg) * 131.25, 1)
+
+
 def add_tags(frontmatter, data, tags):
-    """Rewrite the frontmatter with the style tags added to any existing tags."""
+    """Rewrite the frontmatter with the ABV and any style tags added."""
     existing = data.get("tags") or []
     if not isinstance(existing, list):
         existing = [part.strip() for part in str(existing).split(",")]
-    merged = dict(data, tags=list(dict.fromkeys([*existing, *tags])))
+    merged = dict(data, abv=abv_value(data))
+    if tags:
+        merged["tags"] = list(dict.fromkeys([*existing, *tags]))
     dumped = yaml.safe_dump(merged, sort_keys=False, allow_unicode=True)
     return f"---\n{dumped}---"
 
@@ -83,10 +99,11 @@ def convert(text, folder):
         if part
     ]
     tags = [tag for _, tag in style_tags(data, folder)]
-    if not sections and not tags:
+    fill_abv = data.get("abv") in (None, "")
+    if not sections and not tags and not fill_abv:
         return None
     header = match.group(0).rstrip("\n")
-    if tags:
+    if tags or fill_abv:
         header = add_tags(header, data, tags)
 
     body = text[match.end():].strip("\n")
@@ -197,7 +214,7 @@ def browse_page(recipes, options):
         for key, _, _ in groups:
             classes = " ".join(ids[key, value] for value in recipe[key])
             parts.append(f'<div class="rf-{key} {classes}">')
-        abv = [f'{str(recipe["strength"]).rstrip("%")}% ABV'] if recipe["abv"] else []
+        abv = [f'{str(recipe["strength"]).rstrip("%")}% ABV'] if recipe["abv"] else ["ABV TBD"]
         details = ", ".join([*recipe["drink"], *recipe["style"], *recipe["substyle"], *abv])
         title = re.sub(r"([\\\[\]*_`<>])", r"\\\1", recipe["title"])
         details = re.sub(r"([\\\[\]*_`<>])", r"\\\1", details)
@@ -230,8 +247,8 @@ def main(content_dir):
                     "drink": [folder],
                     "style": as_list(data.get("style")),
                     "substyle": as_list(data.get("substyle")),
-                    "abv": abv_range(data.get("abv")),
-                    "strength": data.get("abv"),
+                    "abv": abv_range(abv_value(data)),
+                    "strength": abv_value(data),
                 }
             )
             if new_text:
