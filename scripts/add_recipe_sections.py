@@ -75,12 +75,23 @@ def abv_value(data):
     return round((og - fg) * 131.25, 1)
 
 
+def gravities(data):
+    """OG and FG as text with three decimals, so 1.05 reads as 1.050."""
+    shown = {}
+    for key in ("og", "fg"):
+        try:
+            shown[key] = f"{float(data.get(key)):.3f}"
+        except (TypeError, ValueError):
+            pass
+    return shown
+
+
 def add_tags(frontmatter, data, tags):
     """Rewrite the frontmatter with the ABV and any style tags added."""
     existing = data.get("tags") or []
     if not isinstance(existing, list):
         existing = [part.strip() for part in str(existing).split(",")]
-    merged = dict(data, abv=abv_value(data))
+    merged = dict(data, abv=abv_value(data), **gravities(data))
     if tags:
         merged["tags"] = list(dict.fromkeys([*existing, *tags]))
     dumped = yaml.safe_dump(merged, sort_keys=False, allow_unicode=True)
@@ -100,10 +111,11 @@ def convert(text, folder):
     ]
     tags = [tag for _, tag in style_tags(data, folder)]
     fill_abv = data.get("abv") in (None, "")
-    if not sections and not tags and not fill_abv:
+    rewrite = bool(tags or fill_abv or gravities(data))
+    if not sections and not rewrite:
         return None
     header = match.group(0).rstrip("\n")
-    if tags or fill_abv:
+    if rewrite:
         header = add_tags(header, data, tags)
 
     body = text[match.end():].strip("\n")
