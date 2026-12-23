@@ -8,6 +8,40 @@ settings:
     # anything you add in Obsidian later) exactly as they are.
     merge: true
 
+# Shared by all four drink types: edit once, applies everywhere.
+components:
+  ingredients:
+    label: Ingredients
+    type: object
+    list:
+      collapsible:
+        collapsed: false
+        summary: '{quantity} {unit} {ingredient}'
+    fields:
+      - name: ingredient
+        label: Ingredient
+        type: string
+      - name: quantity
+        label: Quantity
+        type: number
+      - name: unit
+        label: Unit
+        type: select
+        options:
+          values: [lb, oz, kg, g, gal, qt, cup, L, mL, tbsp, tsp, packet, tablet, each]
+
+  process:
+    label: Process
+    type: object
+    list:
+      collapsible:
+        collapsed: false
+        summary: '{index}. {step}'
+    fields:
+      - name: step
+        label: Step
+        type: text
+
 content:
   # ---------------------------------------------------------------- BEER
   - name: beer
@@ -220,8 +254,12 @@ content:
       - name: abv
         label: ABV (%)
         type: number
+      - name: ingredients
+        component: ingredients
+      - name: process
+        component: process
       - name: body
-        label: Recipe and process
+        label: Notes
         type: rich-text
 
   # --------------------------------------------------------------- CIDER
@@ -306,8 +344,12 @@ content:
       - name: abv
         label: ABV (%)
         type: number
+      - name: ingredients
+        component: ingredients
+      - name: process
+        component: process
       - name: body
-        label: Recipe and process
+        label: Notes
         type: rich-text
 
   # ---------------------------------------------------------------- MEAD
@@ -401,8 +443,12 @@ content:
       - name: abv
         label: ABV (%)
         type: number
+      - name: ingredients
+        component: ingredients
+      - name: process
+        component: process
       - name: body
-        label: Recipe and process
+        label: Notes
         type: rich-text
  # ---------------------------------------------------------------- WINE       
 
@@ -494,6 +540,10 @@ content:
       - name: abv
         label: ABV (%)
         type: number
+      - name: ingredients
+        component: ingredients
+      - name: process
+        component: process
       - name: body
-        label: Recipe and process
+        label: Notes
         type: rich-text
