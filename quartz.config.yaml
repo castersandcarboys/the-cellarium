@@ -42,3 +42,12 @@ plugins:
     enabled: true
     options:
       enableCheckbox: false
+  - source: "@quartz-community/graph"
+    enabled: false
+  - source: "@quartz-community/backlinks"
+    enabled: false
+  - source: "@quartz-community/table-of-contents"
+    enabled: true
+    layout:
+      position: beforeBody
+      priority: 50
