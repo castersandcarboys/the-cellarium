@@ -29,6 +29,16 @@ jobs:
           pip install pyyaml
           python scripts/add_recipe_sections.py content
       - uses: quartz-community/action@v1
+        id: quartz
+        with:
+          upload-pages-artifact: 'false'
+      - name: Add the recipe builder page
+        run: |
+          mkdir -p "${{ steps.quartz.outputs.output }}/builder"
+          cp builder/index.html "${{ steps.quartz.outputs.output }}/builder/"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ steps.quartz.outputs.output }}
 
   deploy:
     needs: build
