@@ -13,10 +13,12 @@ body{margin:0 auto;max-width:760px;padding:1rem;background:var(--bg);color:var(-
 a{color:var(--accent)} h1{margin:.5rem 0}
 label{display:block;font-weight:600;font-size:.85rem}
 input,select,textarea,button{width:100%;font:inherit;padding:.45rem;margin-top:.2rem;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px}
+input,select{height:2.4rem}
 button{cursor:pointer}
 .grid{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:.6rem 0}
 .ing{display:grid;gap:.5rem;grid-template-columns:2fr 1fr 1fr 1fr auto;align-items:end;border:1px solid var(--line);border-radius:8px;padding:.5rem;margin:.5rem 0}
-.ing button{width:auto}
+.ing button{width:auto;height:2.4rem}
+.ing.nopts{grid-template-columns:2fr 1fr 1fr auto}
 @media (max-width:600px){.ing{grid-template-columns:1fr 1fr}}
 #stats{display:flex;gap:1.5rem;flex-wrap:wrap;font-size:1.15rem;font-weight:700;margin:1rem 0}
 #warnings{color:var(--warn)}
@@ -40,11 +42,13 @@ button{cursor:pointer}
 <label>Attenuation %<input id="atten" type="number" min="50" max="115" value="75" required></label>
 <label>Yeast tolerance %<input id="tol" type="number" min="5" max="25" step="any" placeholder="not set"></label>
 </div>
-<datalist id="styles"></datalist><datalist id="substyles"></datalist><datalist id="yeasts"></datalist><datalist id="names"></datalist>
+<datalist id="styles"></datalist><datalist id="substyles"></datalist><datalist id="yeasts"></datalist>
 <h2>Ingredients</h2>
-<p>Pick from the list or type your own. For your own, set the unit and gravity points (per unit, per gallon). Leave points at 0 for hops and spices. For mashed grain, enter about 70% of its listed points.</p>
-<div id="ings"></div>
-<button type="button" id="add">+ Add ingredient</button>
+<p>Pick from the list or type your own. For your own fermentable, set the unit and gravity points (per unit, per gallon). For mashed grain, enter about 70% of its listed points.</p>
+<h3 id="ferm-title">Fermentables</h3><div id="ferm"></div><button type="button" data-add="ferm">+ Add fermentable</button>
+<h3>Hops</h3><div id="hops"></div><button type="button" data-add="hops">+ Add hops</button>
+<h3>Flavorings and Adjuncts</h3><div id="extra"></div><button type="button" data-add="extra">+ Add flavoring or adjunct</button>
+<datalist id="names-ferm"></datalist><datalist id="names-hops"></datalist><datalist id="names-extra"></datalist>
 <div id="stats" aria-live="polite"></div>
 <div id="warnings" aria-live="polite"></div>
 <h2>Process and notes</h2>
@@ -171,6 +175,7 @@ function setDrink(){
   options($('sweetness'), ['(none)',...(SWEET[d]||[])]);
   $('sweetness').options[0].value='';
   $('atten').value=DEF[d];
+  $('ferm-title').textContent=title('ferm');
   if($('yeast').value) setYeast();
 }
 function setSubs(){
@@ -182,13 +187,17 @@ function setYeast(){
   $('atten').value = $('drink').value==='Beer' && y[1]!=='' ? y[1] : DEF[$('drink').value];
   $('tol').value=y[2];
 }
-function addRow(){
-  const row=document.createElement('div'); row.className='ing';
+const GROUPS = ['ferm','hops','extra'];
+const groupOf = r => r[2]==='Hops' ? 'hops' : (['Coffee','Flavoring','Spice'].includes(r[2]) || r[0]==='Rice Hulls') ? 'extra' : 'ferm';
+const title = g => g==='hops' ? 'Hops' : g==='extra' ? 'Flavorings and Adjuncts' : $('drink').value==='Beer' ? 'Grain bill' : 'Fermentables';
+function addRow(group){
+  const row=document.createElement('div'); row.className=group==='ferm'?'ing':'ing nopts';
   const make=(text,el)=>{const l=document.createElement('label');l.textContent=text;l.append(el);row.append(l);return el;};
-  const name=make('Ingredient',document.createElement('input')); name.setAttribute('list','names');
+  const name=make('Ingredient',document.createElement('input')); name.setAttribute('list','names-'+group);
   const qty=make('Amount',document.createElement('input')); qty.type='number'; qty.min='0'; qty.step='any';
   const unit=make('Unit',document.createElement('select')); options(unit,UNITS);
-  const pts=make('Points',document.createElement('input')); pts.type='number'; pts.min='0'; pts.step='any'; pts.value=0;
+  unit.value={ferm:'lb',hops:'oz',extra:'oz'}[group];
+  const pts=make('Points',document.createElement('input')); pts.type='number'; pts.min='0'; pts.step='any'; pts.value=0; pts.parentNode.hidden=group!=='ferm';
   const del=document.createElement('button'); del.type='button'; del.textContent='✕'; del.setAttribute('aria-label','Remove ingredient');
   del.onclick=()=>{row.remove();update();}; row.append(del);
   name.addEventListener('input',()=>{
@@ -197,14 +206,14 @@ function addRow(){
     if(k){unit.value=k[1];pts.value=k[3];}
     update();
   });
-  $('ings').append(row);
+  $(group).append(row);
 }
 function read(){
-  const items=[...document.querySelectorAll('.ing')].map(row=>{
+  const items=GROUPS.flatMap(group=>[...$(group).querySelectorAll('.ing')].map(row=>{
     const [n,q]=row.querySelectorAll('input'), pts=row.querySelectorAll('input')[2], unit=row.querySelector('select');
     const k=known(n.value);
-    return {name:k?k[0]:n.value.trim(), qty:Number(q.value)||0, unit:unit.value, cat:k?k[2]:'', pts:Number(pts.value)||0};
-  }).filter(i=>i.name);
+    return {name:k?k[0]:n.value.trim(), qty:Number(q.value)||0, unit:unit.value, cat:k?k[2]:group==='hops'?'Hops':'', pts:Number(pts.value)||0, group};
+  })).filter(i=>i.name);
   const batch=Number($('batch').value), atten=Number($('atten').value)/100, tol=Number($('tol').value);
   const out={drink:$('drink').value, items, batch, atten:Number($('atten').value), tol, warnings:[], og:null};
   if(!(batch>0)||!items.length) return out;
@@ -213,8 +222,10 @@ function read(){
   const floor=tol?(og+Math.sqrt(Math.max(0,og*og-4*tol*(1.775-og)*0.794/76.08)))/2:0;
   const fg=Math.max(og-(og-1-u)*atten,floor);
   out.og=og; out.fg=fg; out.abv=(76.08*(og-fg)/(1.775-og))*(fg/0.794);
-  const values=['',$('style').value,$('substyle').value,'',items.map(i=>[i.name,i.qty]),batch,out.atten,tol,out.drink==='Beer'?'':$('sweetness').value];
-  out.warnings=sanityCheck_(out.drink,values,items.map(i=>[i.name,i.unit,i.cat,i.pts]));
+  const oz=i=>i.cat==='Hops'&&i.unit==='g';
+  const values=['',$('style').value,$('substyle').value,'',items.map(i=>[i.name,oz(i)?i.qty/28.35:i.qty]),batch,out.atten,tol,out.drink==='Beer'?'':$('sweetness').value];
+  out.warnings=sanityCheck_(out.drink,values,items.map(i=>[i.name,oz(i)?'oz':i.unit,i.cat,i.pts]));
+
   const gal=items.reduce((s,i)=>s+i.qty*(i.unit==='gal'?1:({Honey:0.084,'Maple Syrup':0.09,Sugar:0.075}[i.cat]||0)),0);
   if(gal>batch+0.05) out.warnings.push('The ingredients alone are about '+gal.toFixed(2)+' gal, more than the batch, so OG and ABV read high.');
   return out;
@@ -244,7 +255,10 @@ function markdown(){
     '> | **Est. OG / FG** | '+(og?og+' / '+fg:'')+' |','> | **Est. ABV** | '+(abv?abv+'%':'')+' |'];
   if(!beer) stats.push('> | **Sweetness / Carbonation** | '+cell([v('sweetness'),v('carbonation')].filter(Boolean).join(' / '))+' |');
   const out=[front.join('\n'),stats.join('\n'),'## Recipe',
-    ['| Done | Ingredient | Qty | Unit |','| :---: | :--- | :--- | :--- |',...r.items.map(i=>'| ☐ | '+cell(i.name)+' | '+i.qty+' | '+i.unit+' |')].join('\n'),
+    ...GROUPS.flatMap(g=>{
+      const rows=r.items.filter(i=>i.group===g);
+      return rows.length ? ['### '+title(g), ['| Done | Ingredient | Qty | Unit |','| :---: | :--- | :--- | :--- |',...rows.map(i=>'| ☐ | '+cell(i.name)+' | '+i.qty+' | '+i.unit+' |')].join('\n')] : [];
+    }),
     '## Brew day log',
     ['Brew date',...(beer?['Mash temp']:[]),'Measured OG','Pitch temp','Measured FG','Package date','Tasting notes'].map(l=>'- '+l+': ______________________').join('\n')];
   const steps=$('process').value.split('\n').map(one).filter(Boolean);
@@ -252,12 +266,12 @@ function markdown(){
   if(v('notes')) out.push('## Notes',v('notes'));
   return out.join('\n\n')+'\n';
 }
-options($('names'), DATA.ingredients.map(r=>r[0]));
+GROUPS.forEach(g=>options($('names-'+g), DATA.ingredients.filter(r=>groupOf(r)===g).map(r=>r[0])));
 options($('yeasts'), DATA.yeasts.map(y=>y[0]));
 $('drink').onchange=()=>{setDrink();update();};
 $('style').addEventListener('input',()=>{$('substyle').value='';setSubs();});
 $('yeast').addEventListener('input',setYeast);
-$('add').onclick=()=>addRow();
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addRow(b.dataset.add));
 $('form').addEventListener('input',update);
 $('form').addEventListener('change',update);
 $('form').onsubmit=e=>{
@@ -278,7 +292,7 @@ function theme(){
 }
 theme();
 if (window !== top) new MutationObserver(theme).observe(parent.document.documentElement, {attributes: true});
-setDrink(); addRow(); update();
+setDrink(); addRow('ferm'); update();
 </script>
 </body>
 </html>
