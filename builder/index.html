@@ -6,7 +6,8 @@
 <title>Recipe Builder · The Cellarium</title>
 <style>
 :root{--bg:#faf8f8;--fg:#2b2b2b;--line:#d9d6d6;--card:#fff;--accent:#284b63;--warn:#9b4a00}
-@media (prefers-color-scheme:dark){:root{--bg:#161618;--fg:#ebebec;--line:#3a3a40;--card:#1f1f23;--accent:#7b97aa;--warn:#ffb366}}
+:root[data-theme=dark]{--bg:#161618;--fg:#ebebec;--line:#3a3a40;--card:#1f1f23;--accent:#7b97aa;--warn:#ffb366}
+[hidden]{display:none!important}
 *{box-sizing:border-box}
 body{margin:0 auto;max-width:760px;padding:1rem;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif}
 a{color:var(--accent)} h1{margin:.5rem 0}
@@ -23,7 +24,7 @@ button{cursor:pointer}
 </style>
 </head>
 <body>
-<a href="../">← The Cellarium</a>
+<a href="../" id="back">← The Cellarium</a>
 <h1>Recipe Builder</h1>
 <p>Build a recipe, then download it as a brew day sheet (Markdown). Nothing is saved on this site, so download before you leave.</p>
 <form id="form">
@@ -267,6 +268,16 @@ $('form').onsubmit=e=>{
   document.body.append(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
+// Inside the site's page: drop the back link and the top heading it already has
+if (window !== top) { $('back').hidden = true; document.querySelector('h1').hidden = true; }
+// Follow the site's light/dark button, or the device setting when opened alone
+function theme(){
+  let t; try { t = localStorage.getItem('theme'); } catch (e) {}
+  if (window !== top) t = parent.document.documentElement.getAttribute('saved-theme') || t;
+  document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+}
+theme();
+if (window !== top) new MutationObserver(theme).observe(parent.document.documentElement, {attributes: true});
 setDrink(); addRow(); update();
 </script>
 </body>

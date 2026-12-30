@@ -237,6 +237,21 @@ def browse_page(recipes, options):
     return "\n\n".join(parts) + "\n"
 
 
+def recent_list(recipes, limit=6):
+    """Newest brew date first. Recipes without a date go last."""
+    if not recipes:
+        return "No recipes yet. The first batch is coming."
+    newest = sorted(recipes, key=lambda recipe: recipe["brewed"], reverse=True)[:limit]
+    rows = []
+    for recipe in newest:
+        title = re.sub(r"([\\\[\]*_`<>])", r"\\\1", recipe["title"])
+        details = ", ".join([*recipe["drink"], *recipe["style"]])
+        details = re.sub(r"([\\\[\]*_`<>])", r"\\\1", details)
+        brewed = f' · brewed {recipe["brewed"]}' if recipe["brewed"] else ""
+        rows.append(f'- [{title}](<{recipe["path"]}>) · {details}{brewed}')
+    return "\n".join(rows)
+
+
 def main(content_dir):
     recipes = []
     for folder in FOLDERS:
@@ -257,6 +272,7 @@ def main(content_dir):
                     "title": str(data.get("title") or path.stem),
                     "path": path.relative_to(content_dir).as_posix(),
                     "drink": [folder],
+                    "brewed": str(data.get("brew_date") or ""),
                     "style": as_list(data.get("style")),
                     "substyle": as_list(data.get("substyle")),
                     "abv": abv_range(abv_value(data)),
@@ -266,6 +282,9 @@ def main(content_dir):
             if new_text:
                 path.write_text(new_text, encoding="utf-8")
                 print(f"Added recipe sections to {path}")
+    home = Path(content_dir, "index.md")
+    home_text = home.read_text(encoding="utf-8-sig")
+    home.write_text(home_text.replace("%%recent%%", recent_list(recipes)), encoding="utf-8")
     recipes.sort(key=lambda recipe: recipe["title"].casefold())
     options = form_options(Path(__file__).resolve().parent.parent / ".pages.yml")
     Path(content_dir, "browse-by-style.md").write_text(browse_page(recipes, options), encoding="utf-8")
