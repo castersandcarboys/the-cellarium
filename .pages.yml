@@ -77,170 +77,112 @@ content:
         options:
           multiple: true
           values:
-            - Altbier
-            - Amber Ale
-            - Barleywine
-            - Belgian Ale
-            - Bitter
-            - Blonde Ale
-            - Bock
-            - Brown Ale
-            - California Common
-            - Cream Ale
-            - Farmhouse Ale
-            - Historical
-            - IPA
-            - Kellerbier
+            - "Belgian Ale"
+            - "Blonde Ale"
+            - "Bock"
+            - "Brown Ale"
+            - "Cream Ale"
+            - "Farmhouse Ale"
+            - "Historical"
+            - "IPA"
+            - "Kellerbier"
             - "Kölsch"
-            - Lager
-            - Lambic
-            - Mild
-            - Pale Ale
-            - Pilsner
-            - Porter
-            - Rye Beer
-            - Saison
-            - Scottish Ale
-            - Smoked Beer
-            - Sour
-            - Specialty
-            - Stout
-            - Strong Ale
-            - Wheat Beer
-            - Wheatwine
-            - Wild Ale
+            - "Lager"
+            - "Mild"
+            - "Pale Ale"
+            - "Porter"
+            - "Rye Beer"
+            - "Saison"
+            - "Scottish Ale"
+            - "Smoked Beer"
+            - "Sour"
+            - "Specialty"
+            - "Stout"
+            - "Strong Ale"
+            - "Wheat Beer"
+            - "Wheatwine"
+            - "Wild Ale"
       - name: substyle
         label: Substyle
         type: select
         options:
           multiple: true
           values:
-            - Adambier
-            - Amber
-            - American
-            - American Light
-            - Australian
-            - Baltic
-            - Barrel-Aged Beer
-            - Belgian
-            - Berliner Weisse
-            - Best
+            - "Amber"
+            - "American"
+            - "American Light"
+            - "Baltic"
+            - "Barrel-Aged Beer"
+            - "Belgian"
+            - "Berliner Weisse"
             - "Bière de Garde"
-            - "Bière de Mars"
-            - Black
-            - Brett
-            - British
-            - British Golden Ale
-            - Brown
-            - Brut
-            - Chocolate Beer
-            - Coffee Beer
-            - Cold
-            - Czech
-            - Czech Amber
-            - Czech Dark
-            - Czech Pale
-            - Dark
-            - Doppelbock
-            - "Double / Imperial"
-            - Dry
-            - Dubbel
-            - Dunkelweizen
-            - Eisbock
-            - English
-            - Experimental Beer
-            - Export
-            - "Extra Special / Strong"
-            - Festbier
-            - Flanders Red
-            - Foreign Extra
-            - Fresh Hop
-            - Fruit
-            - Fruit Beer
-            - Fruited
-            - German
-            - German Leichtbier
-            - Gluten-Free Beer
-            - Golden Strong
-            - Gose
-            - Grodziskie
-            - Gueuze
-            - Hazy
-            - Hazy Double
-            - Heavy
-            - Hefeweizen
+            - "Brett"
+            - "British Golden Ale"
+            - "Chocolate Beer"
+            - "Coffee Beer"
+            - "Czech Amber"
+            - "Dark"
+            - "Doppelbock"
+            - "Dubbel"
+            - "Dunkelweizen"
+            - "English"
+            - "Experimental Beer"
+            - "Export"
+            - "Festbier"
+            - "Flanders Red"
+            - "Fruit Beer"
+            - "Fruited"
+            - "German"
+            - "German Leichtbier"
+            - "Gluten-Free Beer"
+            - "Golden Strong"
+            - "Gose"
+            - "Grodziskie"
+            - "Hazy"
+            - "Hazy Double"
+            - "Heavy"
+            - "Hefeweizen"
             - "Helles / Maibock"
-            - Helles Exportbier
-            - Honey Beer
-            - Imperial
-            - Imperial Red
-            - India Pale Lager
-            - International
-            - International Amber
-            - International Dark
-            - International Pale
-            - Irish Extra
-            - Irish Red
-            - Italian
-            - Kentucky Common
-            - Kottbusser
-            - Kristallweizen
-            - Kuit
-            - Leichtes Weizen
-            - Lichtenhainer
-            - Light
-            - London
-            - Malt Liquor
-            - Mexican Amber
-            - Mexican Dark
-            - Mexican Pale
-            - Milk
-            - Milkshake
-            - Mixed Culture
-            - Mixed Fermentation
-            - Munich Dunkel
-            - Munich Helles
+            - "Helles Exportbier"
+            - "Honey Beer"
+            - "Imperial"
+            - "Lichtenhainer"
+            - "Light"
+            - "London"
+            - "Milk"
+            - "Milkshake"
+            - "Mixed Culture"
+            - "Mixed Fermentation"
+            - "Munich Dunkel"
+            - "Munich Helles"
             - "Märzen"
             - "New England / Hazy"
-            - New Zealand
-            - Oatmeal
-            - Old Ale
-            - Ordinary
-            - Other
-            - Oud Bruin
-            - Pale
-            - Pastry
-            - Pastry Beer
-            - Pre-Prohibition
-            - Pumpkin Beer
+            - "Oatmeal"
+            - "Old Ale"
+            - "Other"
+            - "Oud Bruin"
+            - "Pale"
+            - "Pastry"
+            - "Pastry Beer"
             - "Quadrupel / Dark Strong"
-            - Rauchbier
-            - Red
-            - Rice
-            - Robust
-            - Roggenbier
-            - Rye
-            - Sahti
-            - Schwarzbier
-            - Session
-            - Single
-            - Smoked Porter
-            - Specialty
-            - Spiced Beer
-            - Spontaneous
-            - Table Beer
-            - Traditional
-            - Traditional Dark
-            - Tripel
-            - Triple
-            - Tropical
-            - Vienna
-            - Wee Heavy
-            - Weizenbock
-            - West Coast
-            - White
-            - Witbier
-            - Wood-Aged Beer
+            - "Rauchbier"
+            - "Rice"
+            - "Roggenbier"
+            - "Schwarzbier"
+            - "Single"
+            - "Smoked Porter"
+            - "Specialty"
+            - "Spiced Beer"
+            - "Table Beer"
+            - "Traditional"
+            - "Traditional Dark"
+            - "Tripel"
+            - "Tropical"
+            - "Vienna"
+            - "Wee Heavy"
+            - "Weizenbock"
+            - "Witbier"
+            - "Wood-Aged Beer"
       - name: modifiers
         label: Modifiers (fruit, spices, oak...)
         type: string
@@ -296,35 +238,23 @@ content:
         options:
           multiple: true
           values:
-            - Apple Cider
-            - Fruit Cider
-            - Ice Cider
-            - Perry
-            - Pommeau
-            - Spiced Cider
+            - "Specialty Cider"
+            - "Traditional Cider"
       - name: substyle
         label: Substyle
         type: select
         options:
           multiple: true
           values:
-            - Berry
-            - "Cinnamon / Mulling Spice"
-            - Cyser-Style
-            - Dry-Hopped
-            - English
-            - French
-            - Ginger
-            - Hopped
-            - New England
-            - "New World / American"
-            - "Oaked / Barrel-Aged"
-            - "Spanish / Sidra"
-            - Sparkling
-            - Specialty
-            - Still
-            - Stone Fruit
-            - "Traditional / Heritage"
+            - "English"
+            - "Farmhouse"
+            - "French"
+            - "Fruited"
+            - "Graf"
+            - "Hopped"
+            - "New World"
+            - "Spanish"
+            - "Spiced"
       - name: sweetness
         label: Sweetness
         type: string
@@ -386,41 +316,29 @@ content:
         options:
           multiple: true
           values:
-            - Acerglyn
-            - Bochet
-            - Braggot
-            - Capsicumel
-            - Cyser
-            - "Hydromel / Session"
-            - Melomel
-            - Metheglin
-            - Pyment
-            - Rhodomel
-            - Traditional
+            - "Melomel"
+            - "Specialty"
+            - "Spiced"
+            - "Traditional"
       - name: substyle
         label: Substyle
         type: select
         options:
           multiple: true
           values:
-            - Apple
-            - Berry
-            - Citrus
-            - "Coffee / Chocolate"
-            - Floral
-            - Grape
-            - Herbal
-            - Hopped
-            - Maple
-            - "Oaked / Barrel-Aged"
-            - Sack
-            - Show Mead
-            - Smoked
-            - Sparkling
-            - Spiced
-            - Standard Strength
-            - Stone Fruit
-            - Tropical
+            - "Acerglyn"
+            - "Berry Mead"
+            - "Bochet (caramelized honey)"
+            - "Braggot (malt)"
+            - "Cyser (apple)"
+            - "Experimental"
+            - "Hydromel (session)"
+            - "Metheglin"
+            - "Other Fruit"
+            - "Pyment (grape)"
+            - "Sack (strong)"
+            - "Stone Fruit Mead"
+            - "Traditional Mead"
       - name: honey
         label: Honey
         type: string
@@ -485,14 +403,10 @@ content:
         options:
           multiple: true
           values:
-            - Country Wine
-            - "Dessert / Fortified"
-            - Fruit Wine
-            - Orange
-            - Red
+            - "Fruit / Country"
+            - "Red"
             - "Rosé"
-            - Sparkling
-            - White
+            - "White"
       - name: substyle
         label: Substyle
         type: select
@@ -500,26 +414,25 @@ content:
           multiple: true
           values:
             - "Apple / Pear"
-            - Berry
-            - Blend
-            - Brut
-            - Carbonated
-            - Citrus
-            - Dry
-            - Flower
-            - Ice Wine
-            - Late Harvest
-            - Oaked
-            - Off-Dry
-            - Port-Style
-            - "Pét-Nat"
-            - Sherry-Style
-            - Stone Fruit
-            - Sweet
-            - Tropical
-            - Unoaked
-            - Varietal
-            - Vegetable
+            - "Berry"
+            - "Cabernet Sauvignon"
+            - "Chardonnay"
+            - "Flower / Herb"
+            - "Grenache Rosé"
+            - "Merlot"
+            - "Moscato"
+            - "Other Fruit"
+            - "Pinot Grigio"
+            - "Pinot Noir"
+            - "Red Blend"
+            - "Riesling"
+            - "Rosé Blend"
+            - "Sauvignon Blanc"
+            - "Stone Fruit"
+            - "Syrah"
+            - "White Blend"
+            - "White Zinfandel"
+            - "Zinfandel"
       - name: grape
         label: Grape(s)
         type: string
