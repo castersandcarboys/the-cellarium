@@ -56,6 +56,9 @@ button{cursor:pointer}
 <label>Process (one step per line)<textarea id="process" rows="5"></textarea></label>
 <label>Notes<textarea id="notes" rows="3"></textarea></label>
 <p><button id="download">Download brew day sheet</button></p>
+<p><button type="button" id="share">Copy share link</button></p>
+<p id="share-note" aria-live="polite"></p>
+<input id="share-link" readonly hidden aria-label="Share link">
 </form>
 <script>
 const DATA = {"ingredients": [["Belgian Pilsner", "lb", "Base Malt", 25.9], ["Golden Promise", "lb", "Base Malt", 25.9], ["Maris Otter", "lb", "Base Malt", 26.6], ["Rahr 2-Row", "lb", "Base Malt", 25.9], ["Viking Munich Dark", "lb", "Base Malt", 24.5], ["Viking Munich Light", "lb", "Base Malt", 25.2], ["Viking Pale Ale", "lb", "Base Malt", 25.9], ["Viking Vienna", "lb", "Base Malt", 25.2], ["Viking Wheat Malt", "lb", "Base Malt", 26.6], ["Briess Ashburne Mild", "lb", "Base Booster", 25.2], ["Briess Heritage Gold", "lb", "Base Booster", 26.6], ["Briess Raw White Wheat", "lb", "Base Booster", 25.2], ["Rahr 6-Row", "lb", "Base Booster", 24.5], ["Viking Enzyme Malt", "lb", "Base Booster", 24.5], ["Viking Red Active Malt", "lb", "Base Booster", 25.2], ["Weyermann Abbey Malt", "lb", "Base Booster", 24.5], ["Weyermann Dark Wheat", "lb", "Base Booster", 25.9], ["Bairds Chocolate Malt (500L)", "lb", "Roast Malt", 19.6], ["Bairds Roasted Barley (500L)", "lb", "Roast Malt", 17.5], ["Briess Aromatic Munich 20L", "lb", "Spec Malt", 24.5], ["Briess Black (Patent) Malt", "lb", "Roast Malt", 17.5], ["Briess Blackprinz", "lb", "Roast Malt", 23.1], ["Briess Blonde RoastOat", "lb", "Spec Malt", 23.8], ["Briess Caramel 10L", "lb", "Spec Malt", 24.5], ["Briess Caramel 120L", "lb", "Spec Malt", 23.1], ["Briess Caramel 20L", "lb", "Spec Malt", 24.5], ["Briess Caramel 40L", "lb", "Spec Malt", 23.8], ["Briess Caramel 60L", "lb", "Spec Malt", 23.8], ["Briess Caramel 80L", "lb", "Spec Malt", 23.8], ["Briess Caramel Rye", "lb", "Spec Malt", 23.8], ["Briess Carapils (Dextrin)", "lb", "Spec Malt", 23.1], ["Briess Cherry Wood Smoked Malt", "lb", "Spec Malt", 25.9], ["Briess Chocolate Malt (260L)", "lb", "Roast Malt", 23.8], ["Briess Crystal Red", "lb", "Spec Malt", 23.8], ["Briess Dark Chocolate Malt (320L)", "lb", "Roast Malt", 23.8], ["Briess Midnight Wheat", "lb", "Roast Malt", 23.1], ["Briess Roasted Barley (220L)", "lb", "Roast Malt", 23.1], ["Briess Victory Malt", "lb", "Spec Malt", 23.8], ["Dingemans Biscuit Malt", "lb", "Spec Malt", 24.5], ["Dingemans Special B", "lb", "Spec Malt", 23.1], ["Gambrinus Honey Malt", "lb", "Spec Malt", 24.5], ["Great Western Chit Malt", "lb", "Spec Malt", 24.5], ["Simpsons Coffee Malt", "lb", "Roast Malt", 23.1], ["Simpsons Export Brown Malt", "lb", "Spec Malt", 23.1], ["Simpsons Export Pale Chocolate", "lb", "Roast Malt", 23.1], ["Simpsons Golden Naked Oats", "lb", "Spec Malt", 23.1], ["Simpsons Peated Malt", "lb", "Spec Malt", 25.9], ["Thomas Fawcett Oat Malt", "lb", "Spec Malt", 18.9], ["Viking Cookie Malt", "lb", "Spec Malt", 23.1], ["Weyermann Acidulated Malt", "lb", "Spec Malt", 18.9], ["Weyermann CaraAroma (150L)", "lb", "Spec Malt", 23.8], ["Weyermann Carafa Special II", "lb", "Roast Malt", 22.4], ["Weyermann Carahell (10L)", "lb", "Spec Malt", 23.8], ["Weyermann CaraMunich I (35L)", "lb", "Spec Malt", 23.8], ["Weyermann Melanoidin Malt", "lb", "Spec Malt", 24.5], ["Weyermann Rauch Malt (Beechwood)", "lb", "Spec Malt", 25.9], ["Flaked Barley", "lb", "Adjunct Grain", 22.4], ["Flaked Corn (Maize)", "lb", "Adjunct Grain", 25.9], ["Flaked Oats", "lb", "Adjunct Grain", 23.1], ["Flaked Rice", "lb", "Adjunct Grain", 26.6], ["Flaked Rye", "lb", "Adjunct Grain", 25.2], ["Flaked White Wheat", "lb", "Adjunct Grain", 23.8], ["Rice Hulls", "lb", "Adjunct Grain", 0.0], ["Torrified Wheat", "lb", "Adjunct Grain", 25.2], ["Amarillo", "oz", "Hops", 0.0], ["Cascade", "oz", "Hops", 0.0], ["Cashmere", "oz", "Hops", 0.0], ["Centennial", "oz", "Hops", 0.0], ["Challenger", "oz", "Hops", 0.0], ["Chinook", "oz", "Hops", 0.0], ["Citra", "oz", "Hops", 0.0], ["Columbus (CTZ)", "oz", "Hops", 0.0], ["East Kent Goldings", "oz", "Hops", 0.0], ["El Dorado", "oz", "Hops", 0.0], ["Fuggle", "oz", "Hops", 0.0], ["Galaxy", "oz", "Hops", 0.0], ["Hallertau Mittelfrüh", "oz", "Hops", 0.0], ["Idaho 7", "oz", "Hops", 0.0], ["Magnum", "oz", "Hops", 0.0], ["Mosaic", "oz", "Hops", 0.0], ["Motueka", "oz", "Hops", 0.0], ["Nelson Sauvin", "oz", "Hops", 0.0], ["Northern Brewer", "oz", "Hops", 0.0], ["Nugget", "oz", "Hops", 0.0], ["Perle", "oz", "Hops", 0.0], ["Saaz", "oz", "Hops", 0.0], ["Sabro", "oz", "Hops", 0.0], ["Simcoe", "oz", "Hops", 0.0], ["Sorachi Ace", "oz", "Hops", 0.0], ["Spalt", "oz", "Hops", 0.0], ["Strata", "oz", "Hops", 0.0], ["Target", "oz", "Hops", 0.0], ["Tettnang", "oz", "Hops", 0.0], ["Warrior", "oz", "Hops", 0.0], ["Willamette", "oz", "Hops", 0.0], ["Coffee: Brazilian", "oz", "Coffee", 0.0], ["Coffee: Colombian", "oz", "Coffee", 0.0], ["Coffee: Ethiopian", "oz", "Coffee", 0.0], ["Coffee: Guatemalan", "oz", "Coffee", 0.0], ["Coffee: Sumatran", "oz", "Coffee", 0.0], ["Cacao nibs", "oz", "Flavoring", 0.0], ["Vanilla bean", "each", "Flavoring", 0.0], ["Apricots", "lb", "Fruit", 4.2], ["Blackberries", "lb", "Fruit", 2.5], ["Blueberries", "lb", "Fruit", 4.6], ["Cranberries", "lb", "Fruit", 1.8], ["Freeze-dried strawberries", "oz", "Fruit", 1.6], ["Mango", "lb", "Fruit", 6.3], ["Peaches", "lb", "Fruit", 3.9], ["Pineapple", "lb", "Fruit", 4.6], ["Plums", "lb", "Fruit", 4.6], ["Raspberries", "lb", "Fruit", 2.0], ["Strawberries", "lb", "Fruit", 2.3], ["Sweet cherries", "lb", "Fruit", 5.9], ["Tart cherries", "lb", "Fruit", 3.9], ["Buckwheat honey", "lb", "Honey", 35.0], ["Clover honey", "lb", "Honey", 35.0], ["Orange blossom honey", "lb", "Honey", 35.0], ["Wildflower honey", "lb", "Honey", 35.0], ["Apple juice", "gal", "Juice", 50.0], ["Black currant juice", "gal", "Juice", 44.0], ["Cranberry juice", "gal", "Juice", 30.0], ["Grape juice", "gal", "Juice", 65.0], ["Orange juice", "gal", "Juice", 47.0], ["Pear juice", "gal", "Juice", 50.0], ["Pineapple juice", "gal", "Juice", 51.0], ["Pomegranate juice", "gal", "Juice", 64.0], ["Tart cherry juice", "gal", "Juice", 56.0], ["Maple syrup", "lb", "Maple Syrup", 30.0], ["Maple syrup (dark)", "lb", "Maple Syrup", 30.0], ["Lactose", "lb", "Sugar", 41.0], ["Maltodextrin", "lb", "Sugar", 40.0]], "styles": [["Beer", "Belgian Ale", "Dubbel"], ["Beer", "Belgian Ale", "Golden Strong"], ["Beer", "Belgian Ale", "Quadrupel / Dark Strong"], ["Beer", "Belgian Ale", "Single"], ["Beer", "Belgian Ale", "Specialty"], ["Beer", "Belgian Ale", "Table Beer"], ["Beer", "Belgian Ale", "Tripel"], ["Beer", "Blonde Ale", "American"], ["Beer", "Blonde Ale", "Belgian"], ["Beer", "Bock", "Doppelbock"], ["Beer", "Bock", "Helles / Maibock"], ["Beer", "Bock", "Traditional Dark"], ["Beer", "Brown Ale", "English"], ["Beer", "Brown Ale", "London"], ["Beer", "Cream Ale", "American"], ["Beer", "Farmhouse Ale", "Bière de Garde"], ["Beer", "Historical", "Grodziskie"], ["Beer", "Historical", "Lichtenhainer"], ["Beer", "IPA", "Hazy Double"], ["Beer", "IPA", "Milkshake"], ["Beer", "IPA", "New England / Hazy"], ["Beer", "Kellerbier", "Amber"], ["Beer", "Kellerbier", "Pale"], ["Beer", "Kölsch", "German"], ["Beer", "Lager", "American"], ["Beer", "Lager", "American Light"], ["Beer", "Lager", "Czech Amber"], ["Beer", "Lager", "Festbier"], ["Beer", "Lager", "German Leichtbier"], ["Beer", "Lager", "Helles Exportbier"], ["Beer", "Lager", "Märzen"], ["Beer", "Lager", "Munich Dunkel"], ["Beer", "Lager", "Munich Helles"], ["Beer", "Lager", "Rice"], ["Beer", "Lager", "Schwarzbier"], ["Beer", "Lager", "Vienna"], ["Beer", "Mild", "Dark"], ["Beer", "Mild", "Pale"], ["Beer", "Pale Ale", "Belgian"], ["Beer", "Pale Ale", "British Golden Ale"], ["Beer", "Pale Ale", "Hazy"], ["Beer", "Porter", "Baltic"], ["Beer", "Porter", "English"], ["Beer", "Porter", "Imperial"], ["Beer", "Rye Beer", "Roggenbier"], ["Beer", "Rye Beer", "Specialty"], ["Beer", "Saison", "Specialty"], ["Beer", "Saison", "Traditional"], ["Beer", "Scottish Ale", "Export"], ["Beer", "Scottish Ale", "Heavy"], ["Beer", "Scottish Ale", "Light"], ["Beer", "Scottish Ale", "Wee Heavy"], ["Beer", "Smoked Beer", "Rauchbier"], ["Beer", "Smoked Beer", "Smoked Porter"], ["Beer", "Smoked Beer", "Specialty"], ["Beer", "Sour", "American"], ["Beer", "Sour", "Berliner Weisse"], ["Beer", "Sour", "Flanders Red"], ["Beer", "Sour", "Fruited"], ["Beer", "Sour", "Gose"], ["Beer", "Sour", "Mixed Fermentation"], ["Beer", "Sour", "Oud Bruin"], ["Beer", "Sour", "Specialty"], ["Beer", "Specialty", "Barrel-Aged Beer"], ["Beer", "Specialty", "Chocolate Beer"], ["Beer", "Specialty", "Coffee Beer"], ["Beer", "Specialty", "Experimental Beer"], ["Beer", "Specialty", "Fruit Beer"], ["Beer", "Specialty", "Gluten-Free Beer"], ["Beer", "Specialty", "Honey Beer"], ["Beer", "Specialty", "Other"], ["Beer", "Specialty", "Pastry Beer"], ["Beer", "Specialty", "Spiced Beer"], ["Beer", "Specialty", "Wood-Aged Beer"], ["Beer", "Stout", "Imperial"], ["Beer", "Stout", "Milk"], ["Beer", "Stout", "Oatmeal"], ["Beer", "Stout", "Pastry"], ["Beer", "Stout", "Tropical"], ["Beer", "Strong Ale", "Old Ale"], ["Beer", "Wheat Beer", "American"], ["Beer", "Wheat Beer", "Dunkelweizen"], ["Beer", "Wheat Beer", "Fruited"], ["Beer", "Wheat Beer", "Hefeweizen"], ["Beer", "Wheat Beer", "Weizenbock"], ["Beer", "Wheat Beer", "Witbier"], ["Beer", "Wheatwine", "American"], ["Beer", "Wild Ale", "Brett"], ["Beer", "Wild Ale", "Mixed Culture"], ["Cider", "Traditional Cider", "English"], ["Cider", "Traditional Cider", "French"], ["Cider", "Traditional Cider", "New World"], ["Cider", "Traditional Cider", "Spanish"], ["Cider", "Specialty Cider", "Farmhouse"], ["Cider", "Specialty Cider", "Fruited"], ["Cider", "Specialty Cider", "Hopped"], ["Cider", "Specialty Cider", "Spiced"], ["Mead", "Traditional", "Hydromel (session)"], ["Mead", "Traditional", "Sack (strong)"], ["Mead", "Traditional", "Traditional Mead"], ["Mead", "Melomel", "Berry Mead"], ["Mead", "Melomel", "Cyser (apple)"], ["Mead", "Melomel", "Other Fruit"], ["Mead", "Melomel", "Pyment (grape)"], ["Mead", "Melomel", "Stone Fruit Mead"], ["Mead", "Spiced", "Metheglin"], ["Mead", "Specialty", "Acerglyn"], ["Mead", "Specialty", "Bochet (caramelized honey)"], ["Mead", "Specialty", "Braggot (malt)"], ["Mead", "Specialty", "Experimental"], ["Wine", "Red", "Cabernet Sauvignon"], ["Wine", "Red", "Merlot"], ["Wine", "Red", "Pinot Noir"], ["Wine", "Red", "Red Blend"], ["Wine", "Red", "Syrah"], ["Wine", "Red", "Zinfandel"], ["Wine", "White", "Chardonnay"], ["Wine", "White", "Moscato"], ["Wine", "White", "Pinot Grigio"], ["Wine", "White", "Riesling"], ["Wine", "White", "Sauvignon Blanc"], ["Wine", "White", "White Blend"], ["Wine", "Rosé", "Grenache Rosé"], ["Wine", "Rosé", "Rosé Blend"], ["Wine", "Rosé", "White Zinfandel"], ["Wine", "Fruit / Country", "Apple / Pear"], ["Wine", "Fruit / Country", "Berry"], ["Wine", "Fruit / Country", "Flower / Herb"], ["Wine", "Fruit / Country", "Other Fruit"], ["Wine", "Fruit / Country", "Stone Fruit"], ["Cider", "Specialty Cider", "Graf"]], "yeasts": [["SafLager W-34/70", 82, 11.0], ["SafLager S-23", 82, 11.0], ["Wyeast 2124", 75, 9.0], ["WLP830", 77, 10.0], ["WLP810", 68, 10.0], ["Wyeast 2112", 69, 10.0], ["Wyeast 2565 Kölsch", 75, 10.0], ["WLP029 Kölsch", 75, 10.0], ["SafAle K-97", 82, 11.0], ["SafAle US-05", 80, 11.0], ["Wyeast 1056", 75, 11.0], ["WLP001", 77, 11.0], ["LalBrew Nottingham", 81, 14.0], ["SafAle S-04", 78, 11.0], ["Wyeast 1098", 74, 10.0], ["WLP007", 75, 10.0], ["Wyeast 1318 London III", 73, 10.0], ["WLP066 London Fog", 76, 10.0], ["LalBrew Verdant IPA", 79, 12.0], ["SafAle WB-06", 88, 11.0], ["Wyeast 3068", 75, 10.0], ["WLP300", 74, 10.0], ["SafAle T-58", 75, 11.0], ["Wyeast 3944", 74, 12.0], ["WLP400", 76, 10.0], ["SafAle BE-256", 84, 11.0], ["Wyeast 1214", 76, ""], ["WLP500", 78, 12.0], ["WildBrew Philly Sour", 78, 9.0], ["LalBrew Belle Saison", 90, 15.0], ["Wyeast 3711", 80, 12.0], ["Wyeast 3724", 78, 12.0], ["WLP565", 70, ""], ["LalBrew Voss Kveik", 79, 12.0], ["Lalvin 71B", 100, 14.0], ["Lalvin D-47", 100, 15.0], ["Lalvin EC-1118", 100, 18.0], ["Côte des Blancs", 100, 14.0]]};
@@ -239,8 +242,10 @@ function update(){
   $('warnings').textContent='';
   r.warnings.forEach(w=>{const p=document.createElement('p');p.textContent='⚠ '+w;$('warnings').append(p);});
 }
+// Anything typed stays plain text in the downloaded file: no HTML, links, code or math
+const plain = t => String(t).replace(/[\\`$\[\]]/g,'\\$&').replace(/</g,'&lt;');
 function markdown(){
-  const r=read(), v=id=>$(id).value.trim(), one=t=>t.replace(/\s+/g,' ').trim(), cell=t=>one(String(t)).replace(/\|/g,'\\|');
+  const r=read(), v=id=>$(id).value.trim(), one=t=>t.replace(/\s+/g,' ').trim(), cell=t=>plain(one(String(t))).replace(/\|/g,'\\|');
   const q=t=>JSON.stringify(t), beer=r.drink==='Beer';
   const mods=v('modifiers').split(',').map(one).filter(Boolean);
   const list=t=>t?'['+q(t)+']':'[]';
@@ -262,12 +267,55 @@ function markdown(){
     '## Brew day log',
     ['Brew date',...(beer?['Mash temp']:[]),'Measured OG','Pitch temp','Measured FG','Package date','Tasting notes'].map(l=>'- '+l+': ______________________').join('\n')];
   const steps=$('process').value.split('\n').map(one).filter(Boolean);
-  if(steps.length) out.push('## Process',steps.map((s,i)=>(i+1)+'. '+s).join('\n'));
-  if(v('notes')) out.push('## Notes',v('notes'));
+  if(steps.length) out.push('## Process',steps.map((s,i)=>(i+1)+'. '+plain(s)).join('\n'));
+  if(v('notes')) out.push('## Notes',plain(v('notes')));
   return out.join('\n\n')+'\n';
 }
 GROUPS.forEach(g=>options($('names-'+g), DATA.ingredients.filter(r=>groupOf(r)===g).map(r=>r[0])));
 options($('yeasts'), DATA.yeasts.map(y=>y[0]));
+
+// Share links carry the recipe after the #, which browsers do not send to the server
+const FIELDS = ['name','style','substyle','sweetness','carbonation','yeast','batch','atten','tol','modifiers','process','notes'];
+const pack = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unpack = t => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')), c=>c.charCodeAt(0))));
+function shareLink(){
+  const rows=GROUPS.flatMap(g=>[...$(g).querySelectorAll('.ing')].map(row=>{
+    const [n,q,pts]=row.querySelectorAll('input');
+    return [g,n.value,q.value,row.querySelector('select').value,pts.value];
+  })).filter(r=>r[1]);
+  return location.href.split('#')[0]+'#r='+pack({drink:$('drink').value, f:FIELDS.map(id=>$(id).value), rows});
+}
+// A link is untrusted: its contents only ever go into form boxes, as text
+function load(){
+  if(!location.hash.startsWith('#r=')) return false;
+  try{
+    const d=unpack(location.hash.slice(3));
+    const text=t=>typeof t==='string'?t.slice(0,5000):'';
+    if(!DEF.hasOwnProperty(d.drink)||!Array.isArray(d.f)||!Array.isArray(d.rows)) throw 0;
+    $('drink').value=d.drink; setDrink();
+    FIELDS.forEach((id,i)=>$(id).value=text(d.f[i]));
+    setSubs(); $('substyle').value=text(d.f[2]);
+    d.rows.slice(0,60).forEach(([g,n,q,u,pts])=>{
+      if(!GROUPS.includes(g)) return;
+      addRow(g);
+      const row=$(g).lastElementChild, [name,qty,points]=row.querySelectorAll('input'), unit=row.querySelector('select');
+      if(UNITS.includes(u)) unit.value=u;
+      points.value=text(pts); qty.value=text(q); name.value=text(n);
+      name.dispatchEvent(new Event('input'));
+    });
+    return true;
+  }catch(e){
+    $('share-note').textContent='That share link is broken or incomplete, so nothing was loaded from it.';
+    return false;
+  }
+}
+$('share').onclick=async()=>{
+  const link=shareLink(), box=$('share-link');
+  box.value=link; box.hidden=false;
+  try{ await navigator.clipboard.writeText(link); $('share-note').textContent='Link copied. Anyone who has it can read this recipe.'; }
+  catch(e){ box.select(); $('share-note').textContent='Copy the link below. Anyone who has it can read this recipe.'; }
+};
+window.addEventListener('hashchange',()=>location.reload());
 $('drink').onchange=()=>{setDrink();update();};
 $('style').addEventListener('input',()=>{$('substyle').value='';setSubs();});
 $('yeast').addEventListener('input',setYeast);
@@ -292,7 +340,7 @@ function theme(){
 }
 theme();
 if (window !== top) new MutationObserver(theme).observe(parent.document.documentElement, {attributes: true});
-setDrink(); addRow('ferm'); update();
+setDrink(); if(!load()){ setDrink(); GROUPS.forEach(g=>$(g).textContent=''); addRow('ferm'); } update();
 </script>
 </body>
 </html>
