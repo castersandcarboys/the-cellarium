@@ -188,7 +188,7 @@ function setYeast(){
   $('tol').value=y[2];
 }
 const GROUPS = ['ferm','hops','extra'];
-const groupOf = r => r[2]==='Hops' ? 'hops' : (['Coffee','Flavoring','Spice'].includes(r[2]) || r[0]==='Rice Hulls') ? 'extra' : 'ferm';
+const groupOf = r => r[2]==='Hops' ? 'hops' : (['Coffee','Flavoring','Spice'].includes(r[2]) || r[0]==='Rice Hulls' || NOT_FERMENTED.includes(r[0])) ? 'extra' : 'ferm';
 const title = g => g==='hops' ? 'Hops' : g==='extra' ? 'Flavorings and Adjuncts' : $('drink').value==='Beer' ? 'Grain bill' : 'Fermentables';
 function addRow(group){
   const row=document.createElement('div'); row.className=group==='ferm'?'ing':'ing nopts';
