@@ -5,6 +5,7 @@ Runs in the deploy workflow just before Quartz builds. It edits only the build
 machine's copy of the recipes, so nothing is committed back to the repo.
 """
 import html
+import json
 import re
 import sys
 from pathlib import Path
@@ -163,7 +164,52 @@ def form_options(config_path):
     return {key: sorted(values, key=str.casefold) for key, values in options.items()}
 
 
-def browse_page(recipes, options):
+def style_tree(builder_path, recipes):
+    """(drink, style, substyle) rows: the builder's lists plus what recipes use."""
+    text = Path(builder_path).read_text(encoding="utf-8-sig")
+    match = re.search(r"const DATA = (.*?);\r?\n", text)
+    rows = [tuple(row) for row in json.loads(match.group(1))["styles"]] if match else []
+    for recipe in recipes:
+        for style in recipe["style"]:
+            for substyle in recipe["substyle"] or [""]:
+                rows.append((recipe["drink"][0], style, substyle))
+    return list(dict.fromkeys(rows))
+
+
+def narrowing_css(ids, tree):
+    """Trim the Style and Substyle boxes to what fits the ticks so far.
+
+    Returns the CSS rules and the labels that have links, as (box, name) pairs.
+    """
+    def ticked(box, name):
+        """Matches when this option is ticked, or nothing in its box is."""
+        return (f":is(:has(#{ids[box, name]}:checked),"
+                f":not(:has(input[id^=rf-{box}-]:checked)))")
+
+    rules, linked = [], set()
+    for drink, style, substyle in tree:
+        if ("drink", drink) not in ids or ("style", style) not in ids:
+            continue
+        linked.add(("style", style))
+        number = ids["style", style]
+        rules.append(f".rf{ticked('drink', drink)} label.for-{number}{{display:flex}}")
+        if ("substyle", substyle) in ids:
+            linked.add(("substyle", substyle))
+            number = ids["substyle", substyle]
+            rules.append(
+                f".rf{ticked('drink', drink)}{ticked('style', style)} "
+                f"label.for-{number}{{display:flex}}"
+            )
+    hide = [
+        f".rf:has(input[id^=rf-{above}-]:checked) .rf-box-{box} label.rf-linked{{display:none}}"
+        for above, box in (("drink", "style"), ("drink", "substyle"), ("style", "substyle"))
+    ]
+    # A ticked option always stays in sight, so it can be unticked.
+    keep = [".rf .rf-list label:has(input:checked){display:flex!important}"]
+    return hide + list(dict.fromkeys(rules)) + keep, linked
+
+
+def browse_page(recipes, options, tree):
     """Build the filter page. The checkboxes work with CSS alone, no JavaScript."""
     groups = [
         ("drink", "Drink", FOLDERS),
@@ -195,15 +241,20 @@ def browse_page(recipes, options):
         '.rf-total::after{content:"Results: " counter(rf-count);font-weight:700}',
     ]
     boxes = []
-    ids = {}
+    ids = {
+        (key, name): f"rf-{key}-{number}"
+        for key, _, names in groups
+        for number, name in enumerate(names)
+    }
+    narrow, linked = narrowing_css(ids, tree)
     for key, label, names in groups:
         rows = []
-        for number, name in enumerate(names):
-            ident = f"rf-{key}-{number}"
-            ids[key, name] = ident
+        for name in names:
+            ident = ids[key, name]
+            marks = f"for-{ident}" + (" rf-linked" if (key, name) in linked else "")
             count = sum(name in recipe[key] for recipe in recipes)
             rows.append(
-                f'<label><input type="checkbox" id="{ident}">'
+                f'<label class="{marks}"><input type="checkbox" id="{ident}">'
                 f"<span>{html.escape(name)} ({count})</span></label>"
             )
             # Within a box, any ticked option is enough.
@@ -214,6 +265,8 @@ def browse_page(recipes, options):
             f'<div class="rf-box rf-box-{key}"><div class="rf-title">{label}</div>'
             f'<div class="rf-list">{"".join(rows)}</div></div>'
         )
+
+    css += narrow
 
     parts = [
         "---\ntitle: Browse by style\n---",
@@ -287,7 +340,9 @@ def main(content_dir):
     home.write_text(home_text.replace("%%recent%%", recent_list(recipes)), encoding="utf-8")
     recipes.sort(key=lambda recipe: recipe["title"].casefold())
     options = form_options(Path(__file__).resolve().parent.parent / ".pages.yml")
-    Path(content_dir, "browse-by-style.md").write_text(browse_page(recipes, options), encoding="utf-8")
+    tree = style_tree(Path(__file__).resolve().parent.parent / "builder" / "index.html", recipes)
+    page = browse_page(recipes, options, tree)
+    Path(content_dir, "browse-by-style.md").write_text(page, encoding="utf-8")
 
 
 if __name__ == "__main__":
