@@ -60,6 +60,9 @@ button{cursor:pointer}
 <label>Notes<textarea id="notes" rows="3"></textarea></label>
 <p><button type="button" id="save">Save recipe</button></p>
 <p id="save-note" aria-live="polite"></p>
+<p><button type="button" id="publish">Publish for everyone</button></p>
+<p><button type="button" id="update-published" hidden></button></p>
+<p id="publish-note" aria-live="polite"></p>
 <p><button id="download">Download brew day sheet</button></p>
 <p><button type="button" id="share">Copy share link</button></p>
 <p id="share-note" aria-live="polite"></p>
@@ -69,6 +72,12 @@ button{cursor:pointer}
 <p>These are saved in this browser, on this device. Clearing browser data erases them.</p>
 <p id="shelf-note" aria-live="polite"></p>
 <div id="shelf-list"></div>
+</section>
+<section id="community" hidden>
+<p>Recipes that members have published. Open one to tweak your own copy.</p>
+<p id="community-note" aria-live="polite">Loading…</p>
+<div id="community-list"></div>
+<p><button type="button" id="community-more" hidden>Show more</button></p>
 </section>
 <section id="account" hidden>
 <p id="account-note" aria-live="polite">Loading…</p>
@@ -460,14 +469,21 @@ function library(){
     document.head.append(s);
   });
 }
+let connection;
+// Loads the library only when something needs the database
+function connect(){
+  if(!connection) connection=library()
+    .then(()=>supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',detectSessionInUrl:false}}))
+    .catch(e=>{ connection=null; throw e; });
+  return connection;
+}
 async function account(){
   const say=t=>$('account-note').textContent=t;
   const host=window.top; // Google sends people back to the site's Account page, not this frame
   let sb, user, hasProfile=false;
   function show(state){ $('signed-out').hidden=state!=='out'; $('signed-in').hidden=state!=='in'; }
   try{
-    await library();
-    sb=supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',detectSessionInUrl:false}});
+    sb=await connect();
   }catch(e){ say('Sign-in could not load. Check your connection or ad blocker, then refresh.'); return; }
 
   $('sign-in').onclick=async()=>{
@@ -511,6 +527,107 @@ async function account(){
   $('display-name').value=data?data.display_name:'';
   say(data?'You are signed in as '+data.display_name+'.':'Welcome! Pick a display name. It does not have to be your real one.');
 }
+// Publishing
+const SHARED='cellarium-community';
+let published=null; // the published recipe in the form, if it is one of yours
+function offerUpdate(){
+  const b=$('update-published');
+  b.hidden=!published;
+  if(published) b.textContent='Update your published "'+published.name+'"';
+}
+async function me(sb){
+  const {data:{session}}=await sb.auth.getSession();
+  return session?session.user:null;
+}
+function why(error){
+  if(error.code==='23514') return 'This recipe is too long to publish. Trim the process or notes.';
+  if(error.code==='23503') return 'Pick a display name on the Account page first.';
+  return error.message;
+}
+// Runs a publish or update: checks the name and sign-in first, and blocks double clicks
+async function send(button,work){
+  const note=$('publish-note'), name=$('name').value.trim();
+  if(!name){ note.textContent='Give the recipe a name first.'; $('name').focus(); return; }
+  button.disabled=true;
+  try{
+    const sb=await connect(), user=await me(sb);
+    if(!user){ note.textContent='Sign in on the Account page (in the sidebar) to publish. Save your recipe first so you do not lose it.'; return; }
+    await work(sb,user,name,note);
+  }catch(e){ note.textContent='Could not reach the database. Check your connection or ad blocker and try again.'; }
+  finally{ button.disabled=false; }
+}
+$('publish').onclick=()=>send($('publish'),async(sb,user,name,note)=>{
+  const ask=published
+    ? 'Publish a second, separate copy? To change the one already published, cancel and use Update.'
+    : 'Publish "'+name+'"? Everyone can see it, including process and notes, under your display name.';
+  if(!confirm(ask)) return;
+  const {data,error}=await sb.from('recipes').insert({author:user.id,name,data:state()}).select('id').single();
+  if(error){ note.textContent=why(error); return; }
+  published={id:data.id,name}; offerUpdate();
+  note.textContent='Published. It is on the Community recipes page.';
+});
+$('update-published').onclick=()=>send($('update-published'),async(sb,user,name,note)=>{
+  if(!published||!confirm('Replace your published "'+published.name+'" with what is in the form now?')) return;
+  const {data,error}=await sb.from('recipes').update({name,data:state()}).eq('id',published.id).select('id');
+  if(error){ note.textContent=why(error); return; }
+  if(!data.length){ published=null; offerUpdate(); note.textContent='That published recipe is gone or is not yours. Use Publish instead.'; return; }
+  published.name=name; offerUpdate();
+  note.textContent='Updated.';
+});
+async function openShared(){
+  let id;
+  try{ id=sessionStorage.getItem(SHARED); sessionStorage.removeItem(SHARED); }catch(e){}
+  if(!id) return false;
+  try{
+    const sb=await connect();
+    const {data,error}=await sb.from('recipes').select('id,name,author,data').eq('id',id).single();
+    if(error) throw error;
+    apply(data.data);
+    const user=await me(sb);
+    if(user&&user.id===data.author){ published={id:data.id,name:data.name}; offerUpdate(); }
+    return true;
+  }catch(e){ $('publish-note').textContent='That published recipe could not be opened.'; return false; }
+}
+async function community(){
+  const note=$('community-note'), box=$('community-list'), more=$('community-more'), PAGE=20;
+  let sb, user, from=0;
+  try{ sb=await connect(); user=await me(sb); }
+  catch(e){ note.textContent='Could not load. Check your connection or ad blocker, then refresh.'; return; }
+  const button=(text,label,act)=>{const b=document.createElement('button'); b.type='button'; b.textContent=text; b.setAttribute('aria-label',text+' '+label); b.onclick=act; return b;};
+  function add(r){
+    const row=document.createElement('div'); row.className='saved';
+    const label=document.createElement('div'), title=document.createElement('strong'), info=document.createElement('small');
+    title.textContent=r.name;
+    const drink=r.data&&typeof r.data.drink==='string'?r.data.drink:'';
+    info.textContent=[drink,'by '+(r.profiles?r.profiles.display_name:'someone'),new Date(r.created_at).toLocaleDateString()].filter(Boolean).join(' · ');
+    label.append(title,info);
+    row.append(label,button('Open',r.name,()=>{
+      try{ sessionStorage.setItem(SHARED,r.id); }catch(e){}
+      if(window!==top) top.location.href=new URL('../build-a-recipe',location.href).href;
+      else location.href=location.pathname;
+    }));
+    if(user&&user.id===r.author) row.append(button('Delete',r.name,async()=>{
+      if(!confirm('Delete "'+r.name+'" for everyone? This cannot be undone.')) return;
+      const {data,error}=await sb.from('recipes').delete().eq('id',r.id).select('id');
+      if(error||!data.length){ note.textContent='Could not delete it. Refresh and try again.'; return; }
+      row.remove(); from--; note.textContent='Deleted.';
+    }));
+    box.append(row);
+  }
+  async function next(){
+    more.disabled=true;
+    const {data,error}=await sb.from('recipes')
+      .select('id,name,author,data,created_at,profiles!recipes_author_fkey(display_name)')
+      .order('created_at',{ascending:false}).range(from,from+PAGE-1);
+    more.disabled=false;
+    if(error){ note.textContent='Could not load recipes: '+error.message; return; }
+    data.forEach(add); from+=data.length;
+    more.hidden=data.length<PAGE;
+    note.textContent=from?'':'Nothing published yet. Be the first.';
+  }
+  more.onclick=next;
+  await next();
+}
 function blank(){ $('form').reset(); setDrink(); GROUPS.forEach(g=>$(g).textContent=''); addRow('ferm'); }
 async function start(){
   if(location.hash==='#saved'){
@@ -518,6 +635,13 @@ async function start(){
     document.querySelector('h1+p').hidden=true;
     $('form').hidden=true; $('shelf').hidden=false;
     shelf();
+    return;
+  }
+  if(location.hash==='#community'){
+    document.querySelector('h1').textContent='Community recipes';
+    document.querySelector('h1+p').hidden=true;
+    $('form').hidden=true; $('community').hidden=false;
+    await community();
     return;
   }
   if(location.hash==='#account'){
@@ -528,7 +652,7 @@ async function start(){
     return;
   }
   setDrink();
-  if(!(await load()) && !openSaved()) blank();
+  if(!(await load()) && !openSaved() && !(await openShared())) blank();
   update();
 }
 start();
