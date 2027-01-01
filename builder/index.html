@@ -98,6 +98,7 @@ button{cursor:pointer}
 <p><button id="name-save">Save name</button></p>
 </form>
 <p><button type="button" id="sign-out">Sign out</button></p>
+<p><button type="button" id="delete-account">Delete my account</button></p>
 </div>
 </section>
 <script>
@@ -527,6 +528,17 @@ async function account(){
   $('sign-out').onclick=async()=>{
     await sb.auth.signOut({scope:'local'});
     user=null; show('out'); say('Signed out.');
+  };
+  $('delete-account').onclick=async()=>{
+    const typed=prompt('This permanently deletes your account, published recipes and comments. It cannot be undone. Type DELETE to confirm.');
+    if(typed===null) return;
+    if(typed.trim()!=='DELETE'){ say('Nothing was deleted. Type DELETE in capitals to confirm.'); return; }
+    $('delete-account').disabled=true;
+    const {error}=await sb.rpc('delete_my_account');
+    $('delete-account').disabled=false;
+    if(error){ say('Your account was not deleted: '+error.message); return; }
+    await sb.auth.signOut({scope:'local'});
+    user=null; hasProfile=false; $('display-name').value=''; show('out'); say('Your account has been deleted.');
   };
   $('name-form').onsubmit=async e=>{
     e.preventDefault();
