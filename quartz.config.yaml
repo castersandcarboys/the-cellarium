@@ -51,3 +51,10 @@ plugins:
     layout:
       position: beforeBody
       priority: 50
+  # Footer links
+  - source: "@quartz-community/footer"
+    enabled: true
+    options:
+      links:
+        GitHub: https://github.com/castersandcarboys/the-cellarium
+        Discord Community: https://discord.gg/eFnFYg5WPb
