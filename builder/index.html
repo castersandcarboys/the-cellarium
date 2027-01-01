@@ -580,6 +580,13 @@ function offerUpdate(){
   b.hidden=!published;
   if(published) b.textContent='Update your published "'+published.name+'"';
 }
+// Looks for a stored sign-in, so ordinary visits do not have to load the database library
+function labelPublish(){
+  let signedIn=false;
+  try{ signedIn=!!localStorage.getItem('sb-'+new URL(SB_URL).hostname.split('.')[0]+'-auth-token'); }catch(e){}
+  $('publish').textContent=signedIn?'Publish for everyone':'Sign in to publish';
+}
+window.addEventListener('storage',labelPublish); // signing in or out in another tab
 async function me(sb){
   const {data:{session}}=await sb.auth.getSession();
   return session?session.user:null;
@@ -596,6 +603,7 @@ async function send(button,work){
   button.disabled=true;
   try{
     const sb=await connect(), user=await me(sb);
+    labelPublish();
     if(!user){ note.textContent='Sign in on the Account page (in the sidebar) to publish. Save your recipe first so you do not lose it.'; return; }
     await work(sb,user,name,note);
   }catch(e){ note.textContent='Could not reach the database. Check your connection or ad blocker and try again.'; }
@@ -750,6 +758,7 @@ async function start(){
     return;
   }
   setDrink();
+  labelPublish();
   if(!(await load()) && !openSaved() && !(await openShared())) blank();
   update();
 }
