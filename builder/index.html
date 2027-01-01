@@ -26,6 +26,7 @@ button{cursor:pointer}
 .saved{display:grid;gap:.5rem;grid-template-columns:1fr auto auto;align-items:center;border:1px solid var(--line);border-radius:8px;padding:.5rem;margin:.5rem 0}
 .saved button{width:auto;margin:0}
 .saved small{display:block;opacity:.75}
+.badge{display:inline-block;margin-left:.35rem;padding:0 .4rem;border-radius:4px;background:var(--accent);color:var(--bg);font-size:.75rem;font-weight:700}
 </style>
 </head>
 <body>
@@ -74,7 +75,7 @@ button{cursor:pointer}
 <div id="shelf-list"></div>
 </section>
 <section id="community" hidden>
-<p>Recipes that members have published. Open one to tweak your own copy.</p>
+<p>Recipes that members have published. Open one to tweak your own copy. Staff have a badge next to their name; a name alone means nothing.</p>
 <p id="community-note" aria-live="polite">Loading…</p>
 <div id="community-list"></div>
 <p><button type="button" id="community-more" hidden>Show more</button></p>
@@ -477,6 +478,16 @@ function connect(){
     .catch(e=>{ connection=null; throw e; });
   return connection;
 }
+// Who is staff comes from a table that only the site owner can change, never from a name
+async function staffList(sb){
+  const {data}=await sb.from('staff').select('id,role');
+  return new Map((data||[]).map(r=>[r.id,r.role]));
+}
+function badge(role){
+  const b=document.createElement('span'); b.className='badge';
+  b.textContent=role==='admin'?'Admin':'Mod';
+  return b;
+}
 async function account(){
   const say=t=>$('account-note').textContent=t;
   const host=window.top; // Google sends people back to the site's Account page, not this frame
@@ -526,6 +537,8 @@ async function account(){
   hasProfile=!!data;
   $('display-name').value=data?data.display_name:'';
   say(data?'You are signed in as '+data.display_name+'.':'Welcome! Pick a display name. It does not have to be your real one.');
+  const role=(await staffList(sb)).get(user.id);
+  if(role) $('account-note').append(badge(role));
 }
 // Publishing
 const SHARED='cellarium-community';
@@ -594,12 +607,14 @@ async function community(){
   try{ sb=await connect(); user=await me(sb); }
   catch(e){ note.textContent='Could not load. Check your connection or ad blocker, then refresh.'; return; }
   const button=(text,label,act)=>{const b=document.createElement('button'); b.type='button'; b.textContent=text; b.setAttribute('aria-label',text+' '+label); b.onclick=act; return b;};
+  const staff=await staffList(sb);
   function add(r){
     const row=document.createElement('div'); row.className='saved';
     const label=document.createElement('div'), title=document.createElement('strong'), info=document.createElement('small');
     title.textContent=r.name;
     const drink=r.data&&typeof r.data.drink==='string'?r.data.drink:'';
     info.textContent=[drink,'by '+(r.profiles?r.profiles.display_name:'someone'),new Date(r.created_at).toLocaleDateString()].filter(Boolean).join(' · ');
+    if(staff.has(r.author)) info.append(badge(staff.get(r.author)));
     label.append(title,info);
     row.append(label,button('Open',r.name,()=>{
       try{ sessionStorage.setItem(SHARED,r.id); }catch(e){}
