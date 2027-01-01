@@ -76,6 +76,14 @@ button{cursor:pointer}
 </section>
 <section id="community" hidden>
 <p>Recipes that members have published. Open one to tweak your own copy. Staff have a badge next to their name; a name alone means nothing.</p>
+<div id="filters" class="grid" hidden>
+<label>Search name or brewer<input id="find" type="search" autocomplete="off"></label>
+<label>Drink<select id="f-drink"></select></label>
+<label>Style<select id="f-style"></select></label>
+<label>Substyle<select id="f-substyle"></select></label>
+<label>ABV<select id="f-abv"></select></label>
+</div>
+<p><button type="button" id="clear-filters" hidden>Clear filters</button></p>
 <p id="community-note" aria-live="polite">Loading…</p>
 <div id="community-list"></div>
 <p><button type="button" id="community-more" hidden>Show more</button></p>
@@ -601,14 +609,29 @@ async function openShared(){
     return true;
   }catch(e){ $('publish-note').textContent='That published recipe could not be opened.'; return false; }
 }
+const ABV_RANGES=['0-5%','6-10%','Over 10%'];
+// Same gravity math as the builder, worked from a published recipe
+function abvRange(d){
+  const f=Array.isArray(d.f)?d.f:[], rows=Array.isArray(d.rows)?d.rows.filter(Array.isArray):[];
+  const batch=Number(f[6]), atten=Number(f[7])/100, tol=Number(f[8]);
+  if(!(batch>0)) return '';
+  const points=list=>list.reduce((sum,r)=>sum+(Number(r[2])||0)*(Number(r[4])||0),0)/batch/1000;
+  const og=1+points(rows), u=points(rows.filter(r=>NOT_FERMENTED.some(n=>n.toLowerCase()===String(r[1]).trim().toLowerCase())));
+  if(!(og>1)) return '';
+  const floor=tol?(og+Math.sqrt(Math.max(0,og*og-4*tol*(1.775-og)*0.794/76.08)))/2:0;
+  const fg=Math.max(og-(og-1-u)*atten,floor), abv=(76.08*(og-fg)/(1.775-og))*(fg/0.794);
+  if(!isFinite(abv)) return '';
+  return ABV_RANGES[abv<6?0:abv<=10?1:2];
+}
 async function community(){
   const note=$('community-note'), box=$('community-list'), more=$('community-more'), PAGE=20;
-  let sb, user, from=0;
+  let sb, user;
   try{ sb=await connect(); user=await me(sb); }
   catch(e){ note.textContent='Could not load. Check your connection or ad blocker, then refresh.'; return; }
   const button=(text,label,act)=>{const b=document.createElement('button'); b.type='button'; b.textContent=text; b.setAttribute('aria-label',text+' '+label); b.onclick=act; return b;};
   const staff=await staffList(sb);
-  function add(r){
+  function add(item){
+    const r=item.row;
     const row=document.createElement('div'); row.className='saved';
     const label=document.createElement('div'), title=document.createElement('strong'), info=document.createElement('small');
     title.textContent=r.name;
@@ -625,23 +648,53 @@ async function community(){
       if(!confirm('Delete "'+r.name+'" for everyone? This cannot be undone.')) return;
       const {data,error}=await sb.from('recipes').delete().eq('id',r.id).select('id');
       if(error||!data.length){ note.textContent='Could not delete it. Refresh and try again.'; return; }
-      row.remove(); from--; note.textContent='Deleted.';
+      all=all.filter(x=>x!==item); draw(); note.textContent='Deleted.';
     }));
     box.append(row);
   }
-  async function next(){
-    more.disabled=true;
-    const {data,error}=await sb.from('recipes')
-      .select('id,name,author,data,created_at,profiles!recipes_author_fkey(display_name)')
-      .order('created_at',{ascending:false}).range(from,from+PAGE-1);
-    more.disabled=false;
-    if(error){ note.textContent='Could not load recipes: '+error.message; return; }
-    data.forEach(add); from+=data.length;
-    more.hidden=data.length<PAGE;
-    note.textContent=from?'':'Nothing published yet. Be the first.';
+  // Every recipe is loaded once, then filtered here, up to a ceiling
+  const MOST=1000;
+  let all=[], shown=PAGE;
+  const FILTERS=['drink','style','substyle','abv'], LABELS={drink:'Any drink',style:'Any style',substyle:'Any substyle',abv:'Any strength'};
+  const clean=t=>typeof t==='string'?t.trim():'';
+  function draw(){
+    const words=$('find').value.trim().toLowerCase();
+    let left=all.filter(i=>!words||i.words.includes(words));
+    // Each box only offers what is left after the boxes before it
+    FILTERS.forEach(key=>{
+      const select=$('f-'+key), chosen=select.value, counts=new Map();
+      left.forEach(i=>{ if(i[key]) counts.set(i[key],(counts.get(i[key])||0)+1); });
+      const names=[...counts.keys()].sort((x,y)=>key==='abv'?ABV_RANGES.indexOf(x)-ABV_RANGES.indexOf(y):x.localeCompare(y));
+      if(chosen&&!counts.has(chosen)) names.push(chosen);
+      select.textContent='';
+      select.append(new Option(LABELS[key],''));
+      names.forEach(n=>select.append(new Option(n+' ('+(counts.get(n)||0)+')',n)));
+      select.value=chosen;
+      if(chosen) left=left.filter(i=>i[key]===chosen);
+    });
+    box.textContent='';
+    left.slice(0,shown).forEach(add);
+    more.hidden=left.length<=shown;
+    const filtering=words||FILTERS.some(k=>$('f-'+k).value);
+    $('clear-filters').hidden=!filtering;
+    note.textContent=!all.length?'Nothing published yet. Be the first.':!left.length?'Nothing matches. Try clearing a filter.':filtering?left.length+' of '+all.length+' recipes':'';
   }
-  more.onclick=next;
-  await next();
+  const {data,error}=await sb.from('recipes')
+    .select('id,name,author,data,created_at,profiles!recipes_author_fkey(display_name)')
+    .order('created_at',{ascending:false}).range(0,MOST-1);
+  if(error){ note.textContent='Could not load recipes: '+error.message; return; }
+  all=data.map(row=>{
+    const d=row.data||{}, f=Array.isArray(d.f)?d.f:[];
+    return {row, drink:clean(d.drink), style:clean(f[1]), substyle:clean(f[2]), abv:abvRange(d),
+      words:(row.name+' '+(row.profiles?row.profiles.display_name:'')).toLowerCase()};
+  });
+  const again=()=>{shown=PAGE; draw();};
+  $('find').oninput=again;
+  FILTERS.forEach(k=>$('f-'+k).onchange=again);
+  $('clear-filters').onclick=()=>{ $('find').value=''; FILTERS.forEach(k=>$('f-'+k).value=''); again(); };
+  more.onclick=()=>{shown+=PAGE; draw();};
+  $('filters').hidden=!all.length;
+  draw();
 }
 function blank(){ $('form').reset(); setDrink(); GROUPS.forEach(g=>$(g).textContent=''); addRow('ferm'); }
 async function start(){
