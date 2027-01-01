@@ -26,6 +26,7 @@ button{cursor:pointer}
 .saved{display:grid;gap:.5rem;grid-template-columns:1fr auto auto;align-items:center;border:1px solid var(--line);border-radius:8px;padding:.5rem;margin:.5rem 0}
 .saved button{width:auto;margin:0}
 .saved small{display:block;opacity:.75}
+#new-recipe:disabled{opacity:.5;cursor:not-allowed}
 .badge{display:inline-block;margin-left:.35rem;padding:0 .4rem;border-radius:4px;background:var(--accent);color:var(--bg);font-size:.75rem;font-weight:700}
 </style>
 </head>
@@ -76,6 +77,7 @@ button{cursor:pointer}
 </section>
 <section id="community" hidden>
 <p>Recipes that members have published. Open one to tweak your own copy. Staff have a badge next to their name; a name alone means nothing.</p>
+<p id="new-note" hidden><strong>Sign in to publish a recipe!</strong> You can do that on the <a href="../account" target="_top">Account page</a>.</p>
 <p><button type="button" id="new-recipe">+ New recipe</button></p>
 <div id="filters" class="grid" hidden>
 <label>Search name or brewer<input id="find" type="search" autocomplete="off"></label>
@@ -585,6 +587,8 @@ function labelPublish(){
   let signedIn=false;
   try{ signedIn=!!localStorage.getItem('sb-'+new URL(SB_URL).hostname.split('.')[0]+'-auth-token'); }catch(e){}
   $('publish').textContent=signedIn?'Publish for everyone':'Sign in to publish';
+  $('new-recipe').disabled=!signedIn;
+  $('new-note').hidden=signedIn;
 }
 window.addEventListener('storage',labelPublish); // signing in or out in another tab
 async function me(sb){
@@ -658,13 +662,14 @@ function abvRange(d){
   return ABV_RANGES[abv<6?0:abv<=10?1:2];
 }
 async function community(){
+  labelPublish();
   $('new-recipe').onclick=()=>{
     if(window!==top) top.location.href=new URL('../build-a-recipe',location.href).href;
     else location.href=location.pathname;
   };
   const note=$('community-note'), box=$('community-list'), more=$('community-more'), PAGE=20;
   let sb, user;
-  try{ sb=await connect(); user=await me(sb); }
+  try{ sb=await connect(); user=await me(sb); labelPublish(); }
   catch(e){ note.textContent='Could not load. Check your connection or ad blocker, then refresh.'; return; }
   const button=(text,label,act)=>{const b=document.createElement('button'); b.type='button'; b.textContent=text; b.setAttribute('aria-label',text+' '+label); b.onclick=act; return b;};
   const staff=await staffList(sb);
