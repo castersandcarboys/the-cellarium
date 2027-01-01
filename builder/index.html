@@ -8,6 +8,10 @@
 :root{--bg:#faf8f8;--fg:#2b2b2b;--line:#d9d6d6;--card:#fff;--accent:#284b63;--warn:#9b4a00}
 :root[data-theme=dark]{--bg:#161618;--fg:#ebebec;--line:#3a3a40;--card:#1f1f23;--accent:#7b97aa;--warn:#ffb366}
 [hidden]{display:none!important}
+.wrap{white-space:pre-wrap;overflow-wrap:anywhere}
+.comment{border-top:1px solid var(--line);padding:.6rem 0}
+.comment p{margin:.25rem 0}
+.comment button{width:auto}
 *{box-sizing:border-box}
 body{margin:0 auto;max-width:760px;padding:1rem;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif}
 a{color:var(--accent)} h1{margin:.5rem 0}
@@ -76,6 +80,7 @@ button{cursor:pointer}
 <div id="shelf-list"></div>
 </section>
 <section id="community" hidden>
+<div id="browse">
 <p>Recipes that members have published. Open one to tweak your own copy. Staff have a badge next to their name; a name alone means nothing.</p>
 <p id="new-note" hidden><strong>Sign in to publish a recipe!</strong> You can do that on the <a href="../account" target="_top">Account page</a>.</p>
 <p><button type="button" id="new-recipe">+ New recipe</button></p>
@@ -90,6 +95,22 @@ button{cursor:pointer}
 <p id="community-note" aria-live="polite">Loading…</p>
 <div id="community-list"></div>
 <p><button type="button" id="community-more" hidden>Show more</button></p>
+</div>
+<div id="detail" hidden>
+<p><button type="button" id="detail-back">← Back to all recipes</button></p>
+<h2 id="detail-name" class="wrap"></h2>
+<p id="detail-by"></p>
+<div id="detail-body"></div>
+<p><button type="button" id="detail-open">Open in the builder</button></p>
+<h3>Comments</h3>
+<p id="comment-status" aria-live="polite"></p>
+<div id="comments"></div>
+<p id="comment-gate" hidden></p>
+<form id="comment-form" hidden>
+<label>Add a comment<textarea id="comment-text" rows="3" maxlength="2000" required></textarea></label>
+<p><button id="comment-post">Post comment</button></p>
+</form>
+</div>
 </section>
 <section id="account" hidden>
 <p id="account-note" aria-live="polite">Loading…</p>
@@ -682,11 +703,8 @@ async function community(){
     info.textContent=[drink,'by '+(r.profiles?r.profiles.display_name:'someone'),new Date(r.created_at).toLocaleDateString()].filter(Boolean).join(' · ');
     if(staff.has(r.author)) info.append(badge(staff.get(r.author)));
     label.append(title,info);
-    row.append(label,button('Open',r.name,()=>{
-      try{ sessionStorage.setItem(SHARED,r.id); }catch(e){}
-      if(window!==top) top.location.href=new URL('../build-a-recipe',location.href).href;
-      else location.href=location.pathname;
-    }));
+    row.style.gridTemplateColumns='1fr auto auto auto';
+    row.append(label,button('Comments ('+item.comments+')',r.name,()=>view(item)),button('Open',r.name,()=>openInBuilder(r.id)));
     if(user&&user.id===r.author) row.append(button('Delete',r.name,async()=>{
       if(!confirm('Delete "'+r.name+'" for everyone? This cannot be undone.')) return;
       const {data,error}=await sb.from('recipes').delete().eq('id',r.id).select('id');
@@ -695,6 +713,91 @@ async function community(){
     }));
     box.append(row);
   }
+  function openInBuilder(id){
+    try{ sessionStorage.setItem(SHARED,id); }catch(e){}
+    if(window!==top) top.location.href=new URL('../build-a-recipe',location.href).href;
+    else location.href=location.pathname;
+  }
+  // One recipe with its comments. Everything people typed goes in as plain text.
+  let viewing=null, myName=null;
+  const el=(tag,text,cls)=>{const n=document.createElement(tag); if(text!==undefined) n.textContent=text; if(cls) n.className=cls; return n;};
+  function recipeBody(d){
+    const f=Array.isArray(d.f)?d.f:[], rows=Array.isArray(d.rows)?d.rows.filter(Array.isArray):[], out=$('detail-body');
+    const str=t=>typeof t==='string'?t.trim():'';
+    out.textContent='';
+    const facts=[['Drink',d.drink],['Style',[f[1],f[2]].map(str).filter(Boolean).join(' · ')],['Batch',str(f[6])&&str(f[6])+' gal'],['Yeast',f[5]],['Sweetness',f[3]],['Carbonation',f[4]]];
+    facts.forEach(([k,v])=>{ if(str(v)) out.append(el('div',k+': '+str(v),'wrap')); });
+    if(rows.length){
+      const list=el('ul');
+      rows.slice(0,60).forEach(r=>list.append(el('li',[str(r[2]),str(r[3]),str(r[1])].filter(Boolean).join(' '),'wrap')));
+      out.append(el('h3','Ingredients'),list);
+    }
+    [['Modifiers',f[9]],['Process',f[10]],['Notes',f[11]]].forEach(([k,v])=>{ if(str(v)) out.append(el('h3',k),el('p',str(v),'wrap')); });
+  }
+  function gate(){
+    const p=$('comment-gate');
+    $('comment-form').hidden=!(user&&myName);
+    p.hidden=!!(user&&myName);
+    p.textContent='';
+    if(p.hidden) return;
+    const a=el('a','Account page'); a.href='../account'; a.target='_top';
+    p.append(user?'Pick a display name on the ':'Sign in to comment on the ',a,user?' to comment.':'.');
+  }
+  async function loadComments(item){
+    const status=$('comment-status');
+    const {data,error}=await sb.from('comments')
+      .select('id,author,body,created_at,profiles!comments_author_fkey(display_name)')
+      .eq('recipe_id',item.row.id).order('created_at').range(0,MOST-1);
+    if(viewing!==item) return;
+    if(error){ status.textContent='Could not load comments: '+error.message; return; }
+    const list=$('comments');
+    list.textContent=''; item.comments=data.length;
+    status.textContent=data.length?'':'No comments yet.';
+    data.forEach(c=>{
+      const box=el('div',undefined,'comment'), head=el('div'), who=c.profiles?c.profiles.display_name:'someone';
+      head.append(el('strong',who));
+      if(staff.has(c.author)) head.append(badge(staff.get(c.author)));
+      head.append(el('small',' · '+new Date(c.created_at).toLocaleString()));
+      box.append(head,el('p',c.body,'wrap'));
+      if(user&&user.id===c.author) box.append(button('Delete','your comment',async()=>{
+        if(!confirm('Delete this comment?')) return;
+        const res=await sb.from('comments').delete().eq('id',c.id).select('id');
+        if(res.error||!res.data.length){ status.textContent='Could not delete it. Refresh and try again.'; return; }
+        await loadComments(item);
+      }));
+      list.append(box);
+    });
+  }
+  async function view(item){
+    const r=item.row;
+    viewing=item;
+    $('browse').hidden=true; $('detail').hidden=false;
+    $('detail-name').textContent=r.name;
+    $('detail-by').textContent='by '+(r.profiles?r.profiles.display_name:'someone');
+    if(staff.has(r.author)) $('detail-by').append(badge(staff.get(r.author)));
+    recipeBody(r.data||{});
+    $('detail-open').onclick=()=>openInBuilder(r.id);
+    $('comments').textContent=''; $('comment-text').value=''; $('comment-status').textContent='Loading comments…';
+    window.scrollTo(0,0);
+    if(user&&!myName){
+      const {data}=await sb.from('profiles').select('display_name').eq('id',user.id).maybeSingle();
+      myName=data?data.display_name:null;
+    }
+    gate();
+    await loadComments(item);
+  }
+  $('detail-back').onclick=()=>{ viewing=null; $('detail').hidden=true; $('browse').hidden=false; draw(); };
+  $('comment-form').onsubmit=async e=>{
+    e.preventDefault();
+    const item=viewing, body=$('comment-text').value.trim(), status=$('comment-status');
+    if(!body||!item) return;
+    $('comment-post').disabled=true;
+    const {error}=await sb.from('comments').insert({recipe_id:item.row.id,author:user.id,body});
+    $('comment-post').disabled=false;
+    if(error){ status.textContent=error.code==='23503'?'That recipe is no longer there.':'Not posted: '+error.message; return; }
+    $('comment-text').value='';
+    await loadComments(item);
+  };
   // Every recipe is loaded once, then filtered here, up to a ceiling
   const MOST=1000;
   let all=[], shown=PAGE;
@@ -723,12 +826,12 @@ async function community(){
     note.textContent=!all.length?'Nothing published yet. Be the first.':!left.length?'Nothing matches. Try clearing a filter.':filtering?left.length+' of '+all.length+' recipes':'';
   }
   const {data,error}=await sb.from('recipes')
-    .select('id,name,author,data,created_at,profiles!recipes_author_fkey(display_name)')
+    .select('id,name,author,data,created_at,profiles!recipes_author_fkey(display_name),comments(count)')
     .order('created_at',{ascending:false}).range(0,MOST-1);
   if(error){ note.textContent='Could not load recipes: '+error.message; return; }
   all=data.map(row=>{
     const d=row.data||{}, f=Array.isArray(d.f)?d.f:[];
-    return {row, drink:clean(d.drink), style:clean(f[1]), substyle:clean(f[2]), abv:abvRange(d),
+    return {row, comments:row.comments&&row.comments[0]?row.comments[0].count:0, drink:clean(d.drink), style:clean(f[1]), substyle:clean(f[2]), abv:abvRange(d),
       words:(row.name+' '+(row.profiles?row.profiles.display_name:'')).toLowerCase()};
   });
   const again=()=>{shown=PAGE; draw();};

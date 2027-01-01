@@ -6,4 +6,4 @@ title: Account
 
 ## What gets stored
 
-Signing in with Google shares your email address, name and profile picture with this site's database (hosted by Supabase). Others see only the display name you pick and the recipes you choose to publish, including their process and notes. You can delete your account with the button above, which also removes your published recipes and comments. Copies saved in your own browser, downloads and share links are not affected.
+Signing in with Google shares your email address, name and profile picture with this site's database (hosted by Supabase). Others see only the display name you pick the recipes you choose to publish (including their process and notes) and the comments you post. You can delete your account with the button above, which also removes your published recipes and comments. Copies saved in your own browser, downloads and share links are not affected.
