@@ -1,5 +1,5 @@
 ---
-title: Saved recipes
+title: Recipes
 ---
 
-<iframe src="builder/#saved" title="Saved recipes" style="width:100%;height:85vh;min-height:600px;border:0"></iframe>
+<iframe src="builder/#saved" title="Recipe Drafts" style="width:100%;height:85vh;min-height:600px;border:0"></iframe>
