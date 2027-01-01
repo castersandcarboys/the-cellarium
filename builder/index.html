@@ -76,6 +76,7 @@ button{cursor:pointer}
 </section>
 <section id="community" hidden>
 <p>Recipes that members have published. Open one to tweak your own copy. Staff have a badge next to their name; a name alone means nothing.</p>
+<p><button type="button" id="new-recipe">+ New recipe</button></p>
 <div id="filters" class="grid" hidden>
 <label>Search name or brewer<input id="find" type="search" autocomplete="off"></label>
 <label>Drink<select id="f-drink"></select></label>
@@ -181,6 +182,17 @@ function sanityCheck_(tab, values, rows) {
   // 4. Watery / near-zero gravity check
   if (og < 1.025) {
     problems.push('Est. OG (' + og.toFixed(3) + ') is super low—it will taste like lightly flavored water.');
+  }
+
+  // Hops in cider, mead and wine: a light touch goes a long way
+  if (tab !== 'Beer') {
+    const oz = list.reduce((sum, [ing, qty]) => {
+      const item = info[ing];
+      return sum + (item && /hop/i.test(item.cat) && item.unit === 'oz' ? Number(qty) || 0 : 0);
+    }, 0);
+    if (oz / batch > 1) {
+      problems.push((oz / batch).toFixed(1) + ' oz/gal of hops is a lot for ' + tab.toLowerCase() + '. Around 0.25 to 0.5 oz/gal is a gentler start.');
+    }
   }
 
   // 5. Beer-specific balance checks
@@ -585,7 +597,9 @@ $('publish').onclick=()=>send($('publish'),async(sb,user,name,note)=>{
   const {data,error}=await sb.from('recipes').insert({author:user.id,name,data:state()}).select('id').single();
   if(error){ note.textContent=why(error); return; }
   published={id:data.id,name}; offerUpdate();
-  note.textContent='Published. It is on the Community recipes page.';
+  note.textContent='Published. ';
+  const a=document.createElement('a'); a.href='../community-recipes'; a.target='_top'; a.textContent='See it on Community recipes';
+  note.append(a);
 });
 $('update-published').onclick=()=>send($('update-published'),async(sb,user,name,note)=>{
   if(!published||!confirm('Replace your published "'+published.name+'" with what is in the form now?')) return;
@@ -624,6 +638,10 @@ function abvRange(d){
   return ABV_RANGES[abv<6?0:abv<=10?1:2];
 }
 async function community(){
+  $('new-recipe').onclick=()=>{
+    if(window!==top) top.location.href=new URL('../build-a-recipe',location.href).href;
+    else location.href=location.pathname;
+  };
   const note=$('community-note'), box=$('community-list'), more=$('community-more'), PAGE=20;
   let sb, user;
   try{ sb=await connect(); user=await me(sb); }
