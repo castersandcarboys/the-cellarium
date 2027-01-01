@@ -492,6 +492,14 @@ $('form').onsubmit=e=>{
 };
 // Inside the site's page: drop the back link and the top heading it already has
 if (window !== top) { $('back').hidden = true; document.querySelector('h1').hidden = true; }
+// Inside the site, grow the frame to fit its contents so there is only one scrollbar
+if (window !== top && window.frameElement) {
+  const frame = window.frameElement;
+  new ResizeObserver(() => {
+    frame.style.minHeight = '0';
+    frame.style.height = Math.ceil(document.body.getBoundingClientRect().height) + 4 + 'px';
+  }).observe(document.body);
+}
 // Follow the site's light/dark button, or the device setting when opened alone
 function theme(){
   let t; try { t = localStorage.getItem('theme'); } catch (e) {}
@@ -705,8 +713,10 @@ async function community(){
     label.append(title,info);
     row.style.gridTemplateColumns='1fr auto auto auto';
     row.append(label,button('Comments ('+item.comments+')',r.name,()=>view(item)),button('Open',r.name,()=>openInBuilder(r.id)));
-    if(user&&user.id===r.author) row.append(button('Delete',r.name,async()=>{
-      if(!confirm('Delete "'+r.name+'" for everyone? This cannot be undone.')) return;
+    const mine=user&&user.id===r.author;
+    if(mine||(user&&staff.get(user.id)==='admin')) row.append(button('Delete',r.name,async()=>{
+      const whose=mine?'"'+r.name+'"':(r.profiles?r.profiles.display_name:'someone')+'\u2019s recipe "'+r.name+'" and its comments';
+      if(!confirm('Delete '+whose+' for everyone? This cannot be undone.')) return;
       const {data,error}=await sb.from('recipes').delete().eq('id',r.id).select('id');
       if(error||!data.length){ note.textContent='Could not delete it. Refresh and try again.'; return; }
       all=all.filter(x=>x!==item); draw(); note.textContent='Deleted.';
@@ -759,8 +769,9 @@ async function community(){
       if(staff.has(c.author)) head.append(badge(staff.get(c.author)));
       head.append(el('small',' · '+new Date(c.created_at).toLocaleString()));
       box.append(head,el('p',c.body,'wrap'));
-      if(user&&user.id===c.author) box.append(button('Delete','your comment',async()=>{
-        if(!confirm('Delete this comment?')) return;
+      const mine=user&&user.id===c.author;
+      if(mine||(user&&staff.has(user.id))) box.append(button('Delete',mine?'your comment':'comment by '+who,async()=>{
+        if(!confirm(mine?'Delete this comment?':'Delete this comment by '+who+'? This cannot be undone.')) return;
         const res=await sb.from('comments').delete().eq('id',c.id).select('id');
         if(res.error||!res.data.length){ status.textContent='Could not delete it. Refresh and try again.'; return; }
         await loadComments(item);
@@ -778,7 +789,8 @@ async function community(){
     recipeBody(r.data||{});
     $('detail-open').onclick=()=>openInBuilder(r.id);
     $('comments').textContent=''; $('comment-text').value=''; $('comment-status').textContent='Loading comments…';
-    window.scrollTo(0,0);
+    if(window.frameElement) window.frameElement.scrollIntoView();
+    else window.scrollTo(0,0);
     if(user&&!myName){
       const {data}=await sb.from('profiles').select('display_name').eq('id',user.id).maybeSingle();
       myName=data?data.display_name:null;
