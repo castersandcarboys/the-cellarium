@@ -507,7 +507,7 @@ $('form').onsubmit=e=>{
   e.preventDefault();
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([markdown()],{type:'text/markdown'}));
-  a.download=($('name').value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'recipe')+'.md';
+  a.download=$('drink').value.toLowerCase()+'_'+($('name').value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'recipe')+'.md';
   document.body.append(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
