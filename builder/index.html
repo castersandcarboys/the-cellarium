@@ -8,6 +8,9 @@
 :root{--bg:#faf8f8;--fg:#2b2b2b;--line:#d9d6d6;--card:#fff;--accent:#284b63;--warn:#9b4a00}
 :root[data-theme=dark]{--bg:#161618;--fg:#ebebec;--line:#3a3a40;--card:#1f1f23;--accent:#7b97aa;--warn:#ffb366}
 [hidden]{display:none!important}
+label.check{display:flex;gap:.6rem;align-items:flex-start;margin:.6rem 0}
+label.check input{width:auto;height:auto;margin:.2rem 0 0}
+#sign-in:disabled,#age-save:disabled{opacity:.5;cursor:not-allowed}
 .wrap{white-space:pre-wrap;overflow-wrap:anywhere}
 .comment{border-top:1px solid var(--line);padding:.6rem 0}
 .comment p{margin:.25rem 0}
@@ -114,8 +117,15 @@ button{cursor:pointer}
 </section>
 <section id="account" hidden>
 <p id="account-note" aria-live="polite">Loading…</p>
-<div id="signed-out" hidden><button type="button" id="sign-in">Sign in with Google</button></div>
+<div id="signed-out" hidden>
+<label class="check"><input type="checkbox" id="age-check">I certify that I am of legal drinking age in my jurisdiction.</label>
+<button type="button" id="sign-in" disabled>Sign in with Google</button>
+</div>
 <div id="signed-in" hidden>
+<div id="age-confirm" hidden>
+<label class="check"><input type="checkbox" id="age-check-late">I certify that I am of legal drinking age in my jurisdiction.</label>
+<p><button type="button" id="age-save" disabled>Confirm</button></p>
+</div>
 <form id="name-form">
 <label>Display name (everyone can see this)<input id="display-name" minlength="2" maxlength="30" autocomplete="off" required></label>
 <p><button id="name-save">Save name</button></p>
@@ -495,10 +505,12 @@ if (window !== top) { $('back').hidden = true; document.querySelector('h1').hidd
 // Inside the site, grow the frame to fit its contents so there is only one scrollbar
 if (window !== top && window.frameElement) {
   const frame = window.frameElement;
-  new ResizeObserver(() => {
+  const fit = () => {
     frame.style.minHeight = '0';
     frame.style.height = Math.ceil(document.body.getBoundingClientRect().height) + 4 + 'px';
-  }).observe(document.body);
+  };
+  // Resize on the next frame, not inside the observer, so the browser does not report a loop
+  new ResizeObserver(() => requestAnimationFrame(fit)).observe(document.body);
 }
 // Follow the site's light/dark button, or the device setting when opened alone
 function theme(){
@@ -549,7 +561,18 @@ async function account(){
     sb=await connect();
   }catch(e){ say('Sign-in could not load. Check your connection or ad blocker, then refresh.'); return; }
 
+  const AGE='cellarium-age';
+  $('age-check').onchange=()=>$('sign-in').disabled=!$('age-check').checked;
+  $('age-check-late').onchange=()=>$('age-save').disabled=!$('age-check-late').checked;
+  $('age-check').onchange();
+  // The record holds who confirmed and when. The database refuses posts without it.
+  async function recordAge(){
+    const {error}=await sb.from('age_confirmations').insert({id:user.id});
+    return !error||error.code==='23505';
+  }
   $('sign-in').onclick=async()=>{
+    if(!$('age-check').checked) return;
+    try{ sessionStorage.setItem(AGE,'yes'); }catch(e){}
     say('Taking you to Google…');
     const {data,error}=await sb.auth.signInWithOAuth({provider:'google',
       options:{redirectTo:new URL('../account',location.href).href, skipBrowserRedirect:true}});
@@ -558,7 +581,7 @@ async function account(){
   };
   $('sign-out').onclick=async()=>{
     await sb.auth.signOut({scope:'local'});
-    user=null; show('out'); say('Signed out.');
+    user=null; $('age-check').checked=false; $('age-check').onchange(); show('out'); say('Signed out.');
   };
   $('delete-account').onclick=async()=>{
     const typed=prompt('This permanently deletes your account, published recipes and comments. It cannot be undone. Type DELETE to confirm.');
@@ -569,7 +592,7 @@ async function account(){
     $('delete-account').disabled=false;
     if(error){ say('Your account was not deleted: '+error.message); return; }
     await sb.auth.signOut({scope:'local'});
-    user=null; hasProfile=false; $('display-name').value=''; show('out'); say('Your account has been deleted.');
+    user=null; hasProfile=false; $('display-name').value=''; $('age-check').checked=false; $('age-check').onchange(); show('out'); say('Your account has been deleted.');
   };
   $('name-form').onsubmit=async e=>{
     e.preventDefault();
@@ -591,6 +614,8 @@ async function account(){
   }
   if(code||back.get('error')) host.history.replaceState(host.history.state,'',host.location.pathname);
 
+  let ticked=false; // set when the box was ticked just before going to Google
+  try{ ticked=sessionStorage.getItem(AGE)==='yes'; sessionStorage.removeItem(AGE); }catch(e){}
   const {data:{session}}=await sb.auth.getSession();
   if(!session){ show('out'); say(problem||'Sign in to pick a display name.'); return; }
   user=session.user;
@@ -599,9 +624,22 @@ async function account(){
   if(error){ say('Signed in, but your profile could not be loaded: '+error.message); $('name-form').hidden=true; return; }
   hasProfile=!!data;
   $('display-name').value=data?data.display_name:'';
-  say(data?'You are signed in as '+data.display_name+'.':'Welcome! Pick a display name. It does not have to be your real one.');
-  const role=(await staffList(sb)).get(user.id);
-  if(role) $('account-note').append(badge(role));
+  async function welcome(){
+    say(hasProfile?'You are signed in as '+$('display-name').value+'.':'Welcome! Pick a display name. It does not have to be your real one.');
+    const role=(await staffList(sb)).get(user.id);
+    if(role) $('account-note').append(badge(role));
+  }
+  const age=await sb.from('age_confirmations').select('id').eq('id',user.id).maybeSingle();
+  if(age.error){ say('Signed in, but your age confirmation could not be checked: '+age.error.message); $('name-form').hidden=true; return; }
+  if(age.data||(ticked&&await recordAge())){ await welcome(); return; }
+  $('age-confirm').hidden=false; $('name-form').hidden=true;
+  say('One more step: confirm your age before you can post.');
+  $('age-save').onclick=async()=>{
+    if(!$('age-check-late').checked) return;
+    if(!await recordAge()){ say('Could not save that. Refresh and try again.'); return; }
+    $('age-confirm').hidden=true; $('name-form').hidden=false;
+    await welcome();
+  };
 }
 // Publishing
 const SHARED='cellarium-community';
@@ -627,6 +665,7 @@ async function me(sb){
 function why(error){
   if(error.code==='23514') return 'This recipe is too long to publish. Trim the process or notes.';
   if(error.code==='23503') return 'Pick a display name on the Account page first.';
+  if(error.code==='42501') return 'Confirm your age on the Account page first.';
   return error.message;
 }
 // Runs a publish or update: checks the name and sign-in first, and blocks double clicks
@@ -806,7 +845,7 @@ async function community(){
     $('comment-post').disabled=true;
     const {error}=await sb.from('comments').insert({recipe_id:item.row.id,author:user.id,body});
     $('comment-post').disabled=false;
-    if(error){ status.textContent=error.code==='23503'?'That recipe is no longer there.':'Not posted: '+error.message; return; }
+    if(error){ status.textContent=error.code==='23503'?'That recipe is no longer there.':error.code==='42501'?'Confirm your age on the Account page first.':'Not posted: '+error.message; return; }
     $('comment-text').value='';
     await loadComments(item);
   };
