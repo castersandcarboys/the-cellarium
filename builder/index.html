@@ -23,6 +23,7 @@ input,select,textarea,button{width:100%;font:inherit;padding:.45rem;margin-top:.
 input,select{height:2.4rem}
 button{cursor:pointer}
 .grid{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:.6rem 0}
+#grain-title{cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:.5rem .75rem;margin:1rem 0;font-weight:700}
 .box{border:1px solid var(--line);border-radius:8px;padding:.6rem}
 .ing{display:grid;gap:.5rem;grid-template-columns:2fr 1fr 1fr 1fr auto;align-items:end;border:1px solid var(--line);border-radius:8px;padding:.5rem;margin:.5rem 0}
 .ing button{width:auto;height:2.4rem}
@@ -64,10 +65,17 @@ button{cursor:pointer}
 <datalist id="styles"></datalist><datalist id="substyles"></datalist><datalist id="yeasts"></datalist>
 <h2>Ingredients</h2>
 <p>Pick from the list or type your own. For your own fermentable, set the unit and gravity points (per unit, per gallon). For mashed grain, enter about 70% of its listed points.</p>
-<h3 id="ferm-title">Fermentables</h3><div id="ferm"></div><button type="button" data-add="ferm">+ Add fermentable</button>
-<h3>Hops</h3><div id="hops"></div><button type="button" data-add="hops">+ Add hops</button>
-<h3>Flavorings and Adjuncts</h3><div id="extra"></div><button type="button" data-add="extra">+ Add flavoring or adjunct</button>
-<datalist id="names-ferm"></datalist><datalist id="names-hops"></datalist><datalist id="names-extra"></datalist>
+<details id="grain" open><summary id="grain-title" hidden>Grain bill</summary>
+<div id="sec-base"><h3>Base Malts</h3><div id="base"></div><button type="button" data-add="base">+ Add base malt</button></div>
+<div id="sec-boost"><h3>Base Boosters</h3><div id="boost"></div><button type="button" data-add="boost">+ Add base booster</button></div>
+<div id="sec-spec"><h3>Specialty Malts</h3><div id="spec"></div><button type="button" data-add="spec">+ Add specialty malt</button></div>
+<div id="sec-roast"><h3>Roasted Malts</h3><div id="roast"></div><button type="button" data-add="roast">+ Add roasted malt</button></div>
+<div id="sec-adj"><h3>Adjunct Grains</h3><div id="adj"></div><button type="button" data-add="adj">+ Add adjunct grain</button></div>
+</details>
+<div id="sec-ferm"><h3 id="ferm-title">Other Fermentables</h3><div id="ferm"></div><button type="button" data-add="ferm">+ Add fermentable</button></div>
+<div id="sec-hops"><h3>Hops</h3><div id="hops"></div><button type="button" data-add="hops">+ Add hops</button></div>
+<div id="sec-extra"><h3>Backsweetening &amp; Adjuncts</h3><div id="extra"></div><button type="button" data-add="extra">+ Add backsweetener or adjunct</button></div>
+<datalist id="names-base"></datalist><datalist id="names-boost"></datalist><datalist id="names-spec"></datalist><datalist id="names-roast"></datalist><datalist id="names-adj"></datalist><datalist id="names-ferm"></datalist><datalist id="names-hops"></datalist><datalist id="names-extra"></datalist>
 <div id="stats" aria-live="polite"></div>
 <div id="warnings" aria-live="polite"></div>
 <h2>Process and notes</h2>
@@ -158,15 +166,16 @@ function sanityCheck_(tab, values, rows) {
   const info = {};
   rows.forEach(r => { info[r[0]] = { unit: String(r[1]), cat: String(r[2]), pts: r[3] }; });
 
-  let totalPts = 0, unfermPts = 0, totalGrainLb = 0, darkMaltLb = 0, crystalLb = 0, hopOz = 0;
+  let sweetPts = 0, totalPts = 0, unfermPts = 0, totalGrainLb = 0, darkMaltLb = 0, crystalLb = 0, hopOz = 0;
   const problems = [];
 
-  list.forEach(([ing, rawQty]) => {
+  list.forEach(([ing, rawQty, backsweet]) => {
     const qty = Number(rawQty) || 0;
     const item = info[ing] || { unit: '', cat: '', pts: 0 };
     const pts = qty * item.pts;
-    totalPts += pts;
-    if (NOT_FERMENTED.indexOf(ing) >= 0) unfermPts += pts;
+    if (backsweet) sweetPts += pts;
+    else totalPts += pts;
+    if (!backsweet && NOT_FERMENTED.indexOf(ing) >= 0) unfermPts += pts;
 
     const perGal = qty / batch;
     const lower = ing.toLowerCase();
@@ -203,6 +212,7 @@ function sanityCheck_(tab, values, rows) {
   const floor = tol ? (og + Math.sqrt(Math.max(0, og * og - 4 * tol * (1.775 - og) * 0.794 / 76.08))) / 2 : 0;
   const raw = og - (og - 1 - u) * atten; // FG if the yeast had no alcohol limit
   const fg = Math.max(raw, floor);
+  const finished = fg + sweetPts / batch / 1000; // with backsweetening
   const abvAt = f => (76.08 * (og - f) / (1.775 - og)) * (f / 0.794);
   const abv = abvAt(fg);
   const fullStyle = (style + ' ' + substyle).toLowerCase();
@@ -216,13 +226,13 @@ function sanityCheck_(tab, values, rows) {
   }
 
   // 2. Cloying residual sweetness check
-  if (fg > 1.038 && !/\b(pastry|sweet|dessert|ice|barleywine|imperial)\b/.test(intent)) {
-    problems.push('Est. FG (' + fg.toFixed(3) + ') will likely finish overly sweet and syrupy for this style.');
+  if (finished > 1.038 && !/\b(pastry|sweet|dessert|ice|barleywine|imperial)\b/.test(intent)) {
+    problems.push('Est. FG (' + finished.toFixed(3) + ') will likely finish overly sweet and syrupy for this style.');
   }
 
   // 3. Hot / thin rocket-fuel check
-  if (abv > 13.5 && fg < 1.002 && tab !== 'Wine') {
-    problems.push('High ABV (' + abv.toFixed(1) + '%) with a bone-dry FG (' + fg.toFixed(3) + ') will taste hot and thin like rocket fuel.');
+  if (abv > 13.5 && finished < 1.002 && tab !== 'Wine') {
+    problems.push('High ABV (' + abv.toFixed(1) + '%) with a bone-dry FG (' + finished.toFixed(3) + ') will taste hot and thin like rocket fuel.');
   }
 
   // 4. Watery / near-zero gravity check
@@ -275,7 +285,7 @@ function setDrink(){
   options($('sweetness'), ['(none)',...(SWEET[d]||[])]);
   $('sweetness').options[0].value='';
   $('atten').value=DEF[d];
-  $('ferm-title').textContent=title('ferm');
+  arrange();
   if($('yeast').value) setYeast();
 }
 function setSubs(){
@@ -287,17 +297,50 @@ function setYeast(){
   $('atten').value = $('drink').value==='Beer' && y[1]!=='' ? y[1] : DEF[$('drink').value];
   $('tol').value=y[2];
 }
-const GROUPS = ['ferm','hops','extra'];
-const groupOf = r => r[2]==='Hops' ? 'hops' : (['Coffee','Flavoring','Spice'].includes(r[2]) || r[0]==='Rice Hulls' || NOT_FERMENTED.includes(r[0])) ? 'extra' : 'ferm';
-const title = g => g==='hops' ? 'Hops' : g==='extra' ? 'Flavorings and Adjuncts' : $('drink').value==='Beer' ? 'Grain bill' : 'Fermentables';
+const MALTS = {base:'Base Malt', boost:'Base Booster', spec:'Spec Malt', roast:'Roast Malt', adj:'Adjunct Grain'};
+const GROUPS = [...Object.keys(MALTS),'ferm','hops','extra'];
+const TITLES = {base:'Base Malts', boost:'Base Boosters', spec:'Specialty Malts', roast:'Roasted Malts', adj:'Adjunct Grains', hops:'Hops', extra:'Backsweetening & Adjuncts'};
+const groupOf = r => r[2]==='Hops' ? 'hops' : (['Coffee','Flavoring','Spice'].includes(r[2]) || NOT_FERMENTED.includes(r[0])) ? 'extra' : Object.keys(MALTS).find(g=>MALTS[g]===r[2]) || 'ferm';
+const title = g => TITLES[g] || ($('drink').value==='Beer' ? 'Other Fermentables' : 'Fermentables');
+// Beer, cider (graf) and mead (braggot) get the grain sections. Wine keeps one list.
+function arrange(){
+  const drink=$('drink').value, beer=drink==='Beer', grain=drink!=='Wine';
+  const move=(row,g)=>{
+    if(row.querySelector('input').value.trim()||!$(g).children.length){ row.querySelector('input').setAttribute('list','names-'+g); $(g).append(row); }
+    else row.remove();
+  };
+  if(beer) [...$('ferm').children].forEach(row=>{
+    const name=row.querySelector('input').value.trim(), k=known(name), g=name?(k?groupOf(k):'ferm'):'base';
+    if(MALTS[g]) move(row,g);
+  });
+  else Object.keys(MALTS).forEach(g=>[...$(g).children].forEach(row=>{
+    if(!grain||!row.querySelector('input').value.trim()) move(row,'ferm');
+  }));
+  // Juice and honey come first for cider and mead; their grain bill is optional and folds away
+  if(beer) $('grain').after($('sec-ferm')); else $('grain').before($('sec-ferm'));
+  $('grain').hidden=!grain;
+  $('grain').open=beer||Object.keys(MALTS).some(g=>$(g).children.length);
+  $('grain-title').hidden=beer;
+  $('grain-title').textContent='Grain bill (for '+(drink==='Mead'?'braggot':'graf')+')';
+  $('ferm-title').textContent=title('ferm');
+  const names=g=>DATA.ingredients.filter(r=>{
+    const home=groupOf(r);
+    if(g==='ferm') return home==='ferm'||(!grain&&!!MALTS[home]);
+    if(g==='extra') return home==='extra'||['Honey','Juice','Maple Syrup'].includes(r[2]);
+    return home===g;
+  }).map(r=>r[0]);
+  GROUPS.forEach(g=>options($('names-'+g), names(g)));
+}
 function addRow(group){
-  const row=document.createElement('div'); row.className=group==='ferm'?'ing':'ing nopts';
+  const row=document.createElement('div'), fermentable=group==='ferm'||!!MALTS[group];
+  row.className=fermentable?'ing':'ing nopts';
+  if(MALTS[group]) $('grain').open=true;
   const make=(text,el)=>{const l=document.createElement('label');l.textContent=text;l.append(el);row.append(l);return el;};
   const name=make('Ingredient',document.createElement('input')); name.setAttribute('list','names-'+group);
   const qty=make('Amount',document.createElement('input')); qty.type='number'; qty.min='0'; qty.step='any';
   const unit=make('Unit',document.createElement('select')); options(unit,UNITS);
-  unit.value={ferm:'lb',hops:'oz',extra:'oz'}[group];
-  const pts=make('Points',document.createElement('input')); pts.type='number'; pts.min='0'; pts.step='any'; pts.value=0; pts.parentNode.hidden=group!=='ferm';
+  unit.value=fermentable?'lb':'oz';
+  const pts=make('Points',document.createElement('input')); pts.type='number'; pts.min='0'; pts.step='any'; pts.value=0; pts.parentNode.hidden=!fermentable;
   const del=document.createElement('button'); del.type='button'; del.textContent='✕'; del.setAttribute('aria-label','Remove ingredient');
   del.onclick=()=>{row.remove();update();}; row.append(del);
   name.addEventListener('input',()=>{
@@ -312,18 +355,22 @@ function read(){
   const items=GROUPS.flatMap(group=>[...$(group).querySelectorAll('.ing')].map(row=>{
     const [n,q]=row.querySelectorAll('input'), pts=row.querySelectorAll('input')[2], unit=row.querySelector('select');
     const k=known(n.value);
-    return {name:k?k[0]:n.value.trim(), qty:Number(q.value)||0, unit:unit.value, cat:k?k[2]:group==='hops'?'Hops':'', pts:Number(pts.value)||0, group};
+    return {name:k?k[0]:n.value.trim(), qty:Number(q.value)||0, unit:unit.value, cat:k?k[2]:group==='hops'?'Hops':MALTS[group]||'', pts:Number(pts.value)||0, group};
   })).filter(i=>i.name);
   const batch=Number($('batch').value), atten=Number($('atten').value)/100, tol=Number($('tol').value);
   const out={drink:$('drink').value, items, batch, atten:Number($('atten').value), tol, warnings:[], og:null};
   if(!(batch>0)||!items.length) return out;
-  const og=1+items.reduce((s,i)=>s+i.qty*i.pts,0)/batch/1000;
+  // Backsweetening goes in after fermentation: it raises FG and leaves OG and ABV alone.
+  // Lactose and maltodextrin are boiled in, so they stay part of OG.
+  const late=i=>i.group==='extra'&&!NOT_FERMENTED.includes(i.name);
+  const sweet=items.filter(late).reduce((s,i)=>s+i.qty*i.pts,0)/batch/1000;
+  const og=1+items.filter(i=>!late(i)).reduce((s,i)=>s+i.qty*i.pts,0)/batch/1000;
   const u=items.filter(i=>NOT_FERMENTED.includes(i.name)).reduce((s,i)=>s+i.qty*i.pts,0)/batch/1000;
   const floor=tol?(og+Math.sqrt(Math.max(0,og*og-4*tol*(1.775-og)*0.794/76.08)))/2:0;
   const fg=Math.max(og-(og-1-u)*atten,floor);
-  out.og=og; out.fg=fg; out.abv=(76.08*(og-fg)/(1.775-og))*(fg/0.794);
+  out.og=og; out.fg=fg+sweet; out.abv=(76.08*(og-fg)/(1.775-og))*(fg/0.794);
   const oz=i=>i.cat==='Hops'&&i.unit==='g';
-  const values=['',$('style').value,$('substyle').value,'',items.map(i=>[i.name,oz(i)?i.qty/28.35:i.qty]),batch,out.atten,tol,out.drink==='Beer'?'':$('sweetness').value];
+  const values=['',$('style').value,$('substyle').value,'',items.map(i=>[i.name,oz(i)?i.qty/28.35:i.qty,late(i)]),batch,out.atten,tol,out.drink==='Beer'?'':$('sweetness').value];
   out.warnings=sanityCheck_(out.drink,values,items.map(i=>[i.name,oz(i)?'oz':i.unit,i.cat,i.pts]));
 
   const gal=items.reduce((s,i)=>s+i.qty*(i.unit==='gal'?1:({Honey:0.084,'Maple Syrup':0.09,Sugar:0.075}[i.cat]||0)),0);
@@ -368,7 +415,7 @@ function markdown(){
   if(v('notes')) out.push('## Notes',plain(v('notes')));
   return out.join('\n\n')+'\n';
 }
-GROUPS.forEach(g=>options($('names-'+g), DATA.ingredients.filter(r=>groupOf(r)===g).map(r=>r[0])));
+arrange();
 options($('yeasts'), DATA.yeasts.map(y=>y[0]));
 
 // Share links carry the recipe after the #, which browsers do not send to the server.
@@ -412,6 +459,10 @@ function apply(d){
   setSubs(); $('substyle').value=text(d.f[2]);
   d.rows.slice(0,60).forEach(([g,n,q,u,pts])=>{
     if(!GROUPS.includes(g)) return;
+    // Recipes saved before the grain sections existed filed everything under 'ferm' or 'extra'
+    const k=known(text(n));
+    if(k&&d.drink!=='Wine'&&(g==='ferm'||g==='extra')&&MALTS[groupOf(k)]) g=groupOf(k);
+    if(d.drink==='Wine'&&MALTS[g]) g='ferm';
     addRow(g);
     const row=$(g).lastElementChild, [name,qty,points]=row.querySelectorAll('input'), unit=row.querySelector('select');
     if(UNITS.includes(u)) unit.value=u;
@@ -781,7 +832,8 @@ function abvRange(d){
   const batch=Number(f[6]), atten=Number(f[7])/100, tol=Number(f[8]);
   if(!(batch>0)) return '';
   const points=list=>list.reduce((sum,r)=>sum+(Number(r[2])||0)*(Number(r[4])||0),0)/batch/1000;
-  const og=1+points(rows), u=points(rows.filter(r=>NOT_FERMENTED.some(n=>n.toLowerCase()===String(r[1]).trim().toLowerCase())));
+  const unfermented=r=>NOT_FERMENTED.some(n=>n.toLowerCase()===String(r[1]).trim().toLowerCase());
+  const og=1+points(rows.filter(r=>r[0]!=='extra'||unfermented(r))), u=points(rows.filter(unfermented));
   if(!(og>1)) return '';
   const floor=tol?(og+Math.sqrt(Math.max(0,og*og-4*tol*(1.775-og)*0.794/76.08)))/2:0;
   const fg=Math.max(og-(og-1-u)*atten,floor), abv=(76.08*(og-fg)/(1.775-og))*(fg/0.794);
@@ -1013,7 +1065,7 @@ async function community(){
   $('filters').hidden=!all.length;
   draw();
 }
-function blank(){ $('form').reset(); setDrink(); GROUPS.forEach(g=>$(g).textContent=''); addRow('ferm'); }
+function blank(){ $('form').reset(); setDrink(); GROUPS.forEach(g=>$(g).textContent=''); addRow($('drink').value==='Beer'?'base':'ferm'); }
 async function start(){
   if(location.hash==='#saved'){
     document.querySelector('h1').textContent='Saved recipes';
