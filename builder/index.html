@@ -35,6 +35,9 @@ button{cursor:pointer}
 .saved small{display:block;opacity:.75}
 #new-recipe:disabled{opacity:.5;cursor:not-allowed}
 .badge{display:inline-block;margin-left:.35rem;padding:0 .4rem;border-radius:4px;background:var(--accent);color:var(--bg);font-size:.75rem;font-weight:700}
+#stars{display:flex;gap:.25rem;flex-wrap:wrap;align-items:center}
+#stars button{width:auto;margin:0;font-size:1.5rem;line-height:1;padding:.25rem .5rem}
+#stars button[aria-label^="Clear"]{font-size:1rem}
 </style>
 </head>
 <body>
@@ -103,8 +106,13 @@ button{cursor:pointer}
 <p><button type="button" id="detail-back">← Back to all recipes</button></p>
 <h2 id="detail-name" class="wrap"></h2>
 <p id="detail-by"></p>
+<p id="detail-rating" hidden></p>
 <div id="detail-body"></div>
 <p><button type="button" id="detail-open">Open in the builder</button></p>
+<div id="rate" hidden>
+<div id="stars" role="group" aria-label="Your rating"></div>
+<p id="rate-note" aria-live="polite"></p>
+</div>
 <h3>Comments</h3>
 <p id="comment-status" aria-live="polite"></p>
 <div id="comments"></div>
@@ -776,13 +784,72 @@ async function community(){
   catch(e){ note.textContent='Could not load. Check your connection or ad blocker, then refresh.'; return; }
   const button=(text,label,act)=>{const b=document.createElement('button'); b.type='button'; b.textContent=text; b.setAttribute('aria-label',text+' '+label); b.onclick=act; return b;};
   const staff=await staffList(sb);
+  // Averages come from the database as totals only
+  let rated=false; // false if ratings could not be loaded
+  const score=item=>item.votes?item.average.toFixed(1)+' ★ ('+item.votes+')':'';
+  async function loadRatings(){
+    const {data,error}=await sb.rpc('rating_summary');
+    if(error) return;
+    rated=true;
+    const by=new Map(data.map(r=>[r.recipe_id,r]));
+    all.forEach(i=>{ const r=by.get(i.row.id); i.votes=r?Number(r.votes):0; i.average=r?Number(r.average):0; });
+  }
+  function showScore(item){
+    $('detail-rating').hidden=!rated;
+    $('detail-rating').textContent=item.votes?score(item):'Not rated yet.';
+  }
+  async function rating(item){
+    const box=$('stars'), status=$('rate-note'), id=item.row.id;
+    showScore(item);
+    $('rate').hidden=!rated;
+    box.textContent=''; status.textContent='';
+    if(!rated) return;
+    if(!user){ status.textContent='Sign in on the Account page to rate.'; return; }
+    if(user.id===item.row.author){ status.textContent='You can’t rate your own recipe.'; return; }
+    const {data,error}=await sb.from('ratings').select('stars').eq('recipe_id',id).eq('author',user.id).maybeSingle();
+    if(viewing!==item) return;
+    if(error){ status.textContent='Could not load your rating.'; return; }
+    let mine=data?data.stars:0, busy=false;
+    const paint=()=>{
+      box.textContent='';
+      box.append(el('span','Your rating:'));
+      for(let n=1;n<=5;n++){
+        const b=button(n<=mine?'★':'☆','',()=>save(n));
+        b.setAttribute('aria-label',n+(n>1?' stars':' star'));
+        b.setAttribute('aria-pressed',String(n===mine));
+        box.append(b);
+      }
+      if(mine) box.append(button('Clear','my rating',()=>save(0)));
+    };
+    async function save(n){
+      if(busy) return;
+      busy=true;
+      const table=()=>sb.from('ratings');
+      const change=()=>table().update({stars:n}).eq('recipe_id',id).eq('author',user.id);
+      let res;
+      if(!n) res=await table().delete().eq('recipe_id',id).eq('author',user.id);
+      else if(mine) res=await change();
+      else{
+        res=await table().insert({recipe_id:id,author:user.id,stars:n});
+        if(res.error&&res.error.code==='23505') res=await change(); // rated in another tab
+      }
+      if(res.error){
+        status.textContent=res.error.code==='23503'?'Pick a display name on the Account page first.':res.error.code==='42501'?'Confirm your age on the Account page first.':'Not saved: '+res.error.message;
+      }else{
+        mine=n; status.textContent=n?'Your rating is saved.':'Your rating was removed.';
+        await loadRatings(); showScore(item); paint();
+      }
+      busy=false;
+    }
+    paint();
+  }
   function add(item){
     const r=item.row;
     const row=document.createElement('div'); row.className='saved';
     const label=document.createElement('div'), title=document.createElement('strong'), info=document.createElement('small');
     title.textContent=r.name;
     const drink=r.data&&typeof r.data.drink==='string'?r.data.drink:'';
-    info.textContent=[drink,'by '+(r.profiles?r.profiles.display_name:'someone'),new Date(r.created_at).toLocaleDateString()].filter(Boolean).join(' · ');
+    info.textContent=[score(item),drink,'by '+(r.profiles?r.profiles.display_name:'someone'),new Date(r.created_at).toLocaleDateString()].filter(Boolean).join(' · ');
     if(staff.has(r.author)) info.append(badge(staff.get(r.author)));
     label.append(title,info);
     row.style.gridTemplateColumns='1fr auto auto auto';
@@ -870,7 +937,7 @@ async function community(){
       myName=data?data.display_name:null;
     }
     gate();
-    await loadComments(item);
+    await Promise.all([rating(item),loadComments(item)]);
   }
   $('detail-back').onclick=()=>{ viewing=null; $('detail').hidden=true; $('browse').hidden=false; draw(); };
   $('comment-form').onsubmit=async e=>{
@@ -920,6 +987,7 @@ async function community(){
     return {row, comments:row.comments&&row.comments[0]?row.comments[0].count:0, drink:clean(d.drink), style:clean(f[1]), substyle:clean(f[2]), abv:abvRange(d),
       words:(row.name+' '+(row.profiles?row.profiles.display_name:'')).toLowerCase()};
   });
+  await loadRatings();
   const again=()=>{shown=PAGE; draw();};
   $('find').oninput=again;
   FILTERS.forEach(k=>$('f-'+k).onchange=again);
