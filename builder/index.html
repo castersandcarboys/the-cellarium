@@ -38,9 +38,12 @@ button{cursor:pointer}
 #stars{display:flex;gap:.25rem;flex-wrap:wrap;align-items:center}
 #stars button{width:auto;margin:0;font-size:1.5rem;line-height:1;padding:.25rem .5rem}
 #stars button[aria-label^="Clear"]{font-size:1rem}
+#toast{position:absolute;left:50%;transform:translateX(-50%);z-index:10;width:max-content;max-width:90%;padding:.6rem 1rem;border-radius:8px;background:var(--accent);color:var(--bg);font-weight:700;box-shadow:0 4px 14px #0006;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+#toast.show{opacity:1;visibility:visible}
 </style>
 </head>
 <body>
+<div id="toast" role="status"></div>
 <a href="../" id="back">← The Cellarium</a>
 <h1>Recipe Builder</h1>
 <p>Build a recipe, then save it or download it as a brew day sheet (Markdown). Saved recipes stay in this browser only, so download anything you’d hate to lose.</p>
@@ -431,7 +434,7 @@ async function load(){
 $('share').onclick=async()=>{
   const link=await shareLink(), box=$('share-link');
   box.value=link; box.hidden=false;
-  try{ await navigator.clipboard.writeText(link); $('share-note').textContent='Link copied. Anyone who has it can read this recipe.'; }
+  try{ await navigator.clipboard.writeText(link); ($('share-note').textContent='',toast('Link copied. Anyone who has it can read this recipe.')); }
   catch(e){ box.select(); $('share-note').textContent='Copy the link below. Anyone who has it can read this recipe.'; }
 };
 
@@ -454,7 +457,7 @@ $('save').onclick=()=>{
     const entry={name, when:new Date().toLocaleDateString(), data:state()};
     if(old>=0) list[old]=entry; else list.unshift(entry);
     keep(list);
-    note.textContent='Saved "'+name+'" in this browser.';
+    (note.textContent='',toast('Saved "'+name+'" in this browser.'));
   }catch(e){ note.textContent='This browser would not save it. Download the brew day sheet instead.'; }
 };
 $('form').addEventListener('input',()=>$('save-note').textContent='');
@@ -621,7 +624,7 @@ async function account(){
       ? await sb.from('profiles').update({display_name:name}).eq('id',user.id)
       : await sb.from('profiles').insert({id:user.id,display_name:name});
     if(error) say(error.code==='23505'?'Someone already has that name. Try another.':'Could not save: '+error.message);
-    else{ hasProfile=true; $('display-name').value=name; say('Saved. You are signed in as '+name+'.'); }
+    else{ hasProfile=true; $('display-name').value=name; say('You are signed in as '+name+'.'); toast('Display name saved.'); }
   };
 
   let problem='';
@@ -659,6 +662,18 @@ async function account(){
     remember(true); noteConfirmed(user.id); $('age-confirm').hidden=true; $('name-form').hidden=false;
     await welcome();
   };
+}
+// Short confirmations that fade. The site frame is as tall as the whole page, so the toast
+// goes beside the last thing clicked rather than at the bottom, where it could be off screen.
+let clickedAt=0, toastTimer;
+document.addEventListener('click',e=>{ const r=e.target.getBoundingClientRect(); clickedAt=r.bottom+window.scrollY; },true);
+function toast(text){
+  const t=$('toast');
+  t.textContent=text;
+  t.style.top=Math.max(8,Math.min(clickedAt+8,document.body.scrollHeight-60))+'px';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),3500);
 }
 // Publishing
 const SHARED='cellarium-community';
@@ -742,7 +757,7 @@ $('update-published').onclick=()=>send($('update-published'),async(sb,user,name,
   if(error){ note.textContent=why(error); return; }
   if(!data.length){ published=null; offerUpdate(); note.textContent='That published recipe is gone or is not yours. Use Publish instead.'; return; }
   published.name=name; offerUpdate();
-  note.textContent='Updated.';
+  note.textContent=''; toast('Published recipe updated.');
 });
 async function openShared(){
   let id;
@@ -836,7 +851,7 @@ async function community(){
       if(res.error){
         status.textContent=res.error.code==='23503'?'Pick a display name on the Account page first.':res.error.code==='42501'?'Confirm your age on the Account page first.':'Not saved: '+res.error.message;
       }else{
-        mine=n; status.textContent=n?'Your rating is saved.':'Your rating was removed.';
+        mine=n; status.textContent=''; toast(n?'Your rating is saved.':'Your rating was removed.');
         await loadRatings(); showScore(item); paint();
       }
       busy=false;
@@ -860,7 +875,7 @@ async function community(){
       if(!confirm('Delete '+whose+' for everyone? This cannot be undone.')) return;
       const {data,error}=await sb.from('recipes').delete().eq('id',r.id).select('id');
       if(error||!data.length){ note.textContent='Could not delete it. Refresh and try again.'; return; }
-      all=all.filter(x=>x!==item); draw(); note.textContent='Deleted.';
+      all=all.filter(x=>x!==item); draw(); note.textContent=all.length?'':'Nothing published yet. Be the first.'; toast('Recipe deleted.');
     }));
     box.append(row);
   }
@@ -915,6 +930,7 @@ async function community(){
         if(!confirm(mine?'Delete this comment?':'Delete this comment by '+who+'? This cannot be undone.')) return;
         const res=await sb.from('comments').delete().eq('id',c.id).select('id');
         if(res.error||!res.data.length){ status.textContent='Could not delete it. Refresh and try again.'; return; }
+        toast('Comment deleted.');
         await loadComments(item);
       }));
       list.append(box);
