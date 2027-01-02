@@ -118,7 +118,7 @@ button{cursor:pointer}
 <section id="account" hidden>
 <p id="account-note" aria-live="polite">Loading…</p>
 <div id="signed-out" hidden>
-<label class="check"><input type="checkbox" id="age-check">I certify that I am of legal drinking age in my jurisdiction.</label>
+<label class="check" id="age-label"><input type="checkbox" id="age-check">I certify that I am of legal drinking age in my jurisdiction.</label>
 <button type="button" id="sign-in" disabled>Sign in with Google</button>
 </div>
 <div id="signed-in" hidden>
@@ -562,17 +562,28 @@ async function account(){
   }catch(e){ say('Sign-in could not load. Check your connection or ad blocker, then refresh.'); return; }
 
   const AGE='cellarium-age';
+  // Browsers that have signed in to a confirmed account skip the box. This is only a
+  // convenience: the database still requires a record for each account.
+  const KNOWN='cellarium-age-known';
+  const known=()=>{ try{ return localStorage.getItem(KNOWN)==='yes'; }catch(e){ return false; } };
+  const remember=on=>{ try{ on?localStorage.setItem(KNOWN,'yes'):localStorage.removeItem(KNOWN); }catch(e){} };
+  function gate(){
+    $('age-check').checked=false;
+    $('age-label').hidden=known();
+    $('sign-in').disabled=!known();
+  }
   $('age-check').onchange=()=>$('sign-in').disabled=!$('age-check').checked;
   $('age-check-late').onchange=()=>$('age-save').disabled=!$('age-check-late').checked;
-  $('age-check').onchange();
+  gate();
   // The record holds who confirmed and when. The database refuses posts without it.
   async function recordAge(){
     const {error}=await sb.from('age_confirmations').insert({id:user.id});
     return !error||error.code==='23505';
   }
   $('sign-in').onclick=async()=>{
-    if(!$('age-check').checked) return;
-    try{ sessionStorage.setItem(AGE,'yes'); }catch(e){}
+    if($('sign-in').disabled) return;
+    // Only a box ticked just now counts as this person's confirmation
+    try{ if($('age-check').checked) sessionStorage.setItem(AGE,'yes'); }catch(e){}
     say('Taking you to Google…');
     const {data,error}=await sb.auth.signInWithOAuth({provider:'google',
       options:{redirectTo:new URL('../account',location.href).href, skipBrowserRedirect:true}});
@@ -581,7 +592,7 @@ async function account(){
   };
   $('sign-out').onclick=async()=>{
     await sb.auth.signOut({scope:'local'});
-    user=null; $('age-check').checked=false; $('age-check').onchange(); show('out'); say('Signed out.');
+    user=null; gate(); show('out'); say('Signed out.');
   };
   $('delete-account').onclick=async()=>{
     const typed=prompt('This permanently deletes your account, published recipes and comments. It cannot be undone. Type DELETE to confirm.');
@@ -592,7 +603,7 @@ async function account(){
     $('delete-account').disabled=false;
     if(error){ say('Your account was not deleted: '+error.message); return; }
     await sb.auth.signOut({scope:'local'});
-    user=null; hasProfile=false; $('display-name').value=''; $('age-check').checked=false; $('age-check').onchange(); show('out'); say('Your account has been deleted.');
+    user=null; hasProfile=false; $('display-name').value=''; remember(false); gate(); show('out'); say('Your account has been deleted.');
   };
   $('name-form').onsubmit=async e=>{
     e.preventDefault();
@@ -631,13 +642,13 @@ async function account(){
   }
   const age=await sb.from('age_confirmations').select('id').eq('id',user.id).maybeSingle();
   if(age.error){ say('Signed in, but your age confirmation could not be checked: '+age.error.message); $('name-form').hidden=true; return; }
-  if(age.data||(ticked&&await recordAge())){ await welcome(); return; }
+  if(age.data||(ticked&&await recordAge())){ remember(true); await welcome(); return; }
   $('age-confirm').hidden=false; $('name-form').hidden=true;
   say('One more step: confirm your age before you can post.');
   $('age-save').onclick=async()=>{
     if(!$('age-check-late').checked) return;
     if(!await recordAge()){ say('Could not save that. Refresh and try again.'); return; }
-    $('age-confirm').hidden=true; $('name-form').hidden=false;
+    remember(true); $('age-confirm').hidden=true; $('name-form').hidden=false;
     await welcome();
   };
 }
