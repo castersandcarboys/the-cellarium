@@ -85,7 +85,7 @@ button{cursor:pointer}
 <section id="community" hidden>
 <div id="browse">
 <p>Recipes that members have published. Open one to tweak your own copy. Staff have a badge next to their name; a name alone means nothing.</p>
-<p id="new-note" hidden><strong>Sign in to publish a recipe!</strong> You can do that on the <a href="../account" target="_top">Account page</a>.</p>
+<p id="new-note" hidden><strong id="new-note-text">Sign in to publish a recipe!</strong> You can do that on the <a href="../account" target="_top">Account page</a>.</p>
 <p><button type="button" id="new-recipe">+ New recipe</button></p>
 <div id="filters" class="grid" hidden>
 <label>Search name or brewer<input id="find" type="search" autocomplete="off"></label>
@@ -642,13 +642,13 @@ async function account(){
   }
   const age=await sb.from('age_confirmations').select('id').eq('id',user.id).maybeSingle();
   if(age.error){ say('Signed in, but your age confirmation could not be checked: '+age.error.message); $('name-form').hidden=true; return; }
-  if(age.data||(ticked&&await recordAge())){ remember(true); await welcome(); return; }
+  if(age.data||(ticked&&await recordAge())){ remember(true); noteConfirmed(user.id); await welcome(); return; }
   $('age-confirm').hidden=false; $('name-form').hidden=true;
   say('One more step: confirm your age before you can post.');
   $('age-save').onclick=async()=>{
     if(!$('age-check-late').checked) return;
     if(!await recordAge()){ say('Could not save that. Refresh and try again.'); return; }
-    remember(true); $('age-confirm').hidden=true; $('name-form').hidden=false;
+    remember(true); noteConfirmed(user.id); $('age-confirm').hidden=true; $('name-form').hidden=false;
     await welcome();
   };
 }
@@ -660,13 +660,37 @@ function offerUpdate(){
   b.hidden=!published;
   if(published) b.textContent='Update your published "'+published.name+'"';
 }
+// Which account this browser has seen a confirmation for. Only decides what the buttons
+// say: the database itself refuses posts from unconfirmed accounts.
+const CONFIRMED='cellarium-age-user';
+function noteConfirmed(id){
+  try{ localStorage.setItem(CONFIRMED,id); }catch(e){}
+  labelPublish();
+}
+let asked=null; // the account already looked up on this page
+async function lookUpAge(){
+  try{
+    const sb=await connect(), user=await me(sb);
+    if(!user||asked===user.id) return;
+    asked=user.id;
+    const {data}=await sb.from('age_confirmations').select('id').eq('id',user.id).maybeSingle();
+    if(data) noteConfirmed(user.id);
+  }catch(e){}
+}
 // Looks for a stored sign-in, so ordinary visits do not have to load the database library
 function labelPublish(){
-  let signedIn=false;
-  try{ signedIn=!!localStorage.getItem('sb-'+new URL(SB_URL).hostname.split('.')[0]+'-auth-token'); }catch(e){}
-  $('publish').textContent=signedIn?'Publish for everyone':'Sign in to publish';
-  $('new-recipe').disabled=!signedIn;
-  $('new-note').hidden=signedIn;
+  let signedIn=false, ok=false;
+  try{
+    const token=localStorage.getItem('sb-'+new URL(SB_URL).hostname.split('.')[0]+'-auth-token');
+    signedIn=!!token;
+    const id=signedIn&&JSON.parse(token).user.id;
+    ok=!!id&&localStorage.getItem(CONFIRMED)===id;
+  }catch(e){}
+  $('publish').textContent=!signedIn?'Sign in to publish':ok?'Publish for everyone':'Confirm your age to publish';
+  $('new-recipe').disabled=!ok;
+  $('new-note').hidden=ok;
+  $('new-note-text').textContent=signedIn?'Confirm your age to publish a recipe!':'Sign in to publish a recipe!';
+  if(signedIn&&!ok) lookUpAge();
 }
 window.addEventListener('storage',labelPublish); // signing in or out in another tab
 async function me(sb){
